@@ -1,6 +1,8 @@
 generator client {
-  provider = "prisma-client"
-  output   = "../app/generated/prisma"
+  provider            = "prisma-client"
+  output              = "../app/generated/prisma"
+  moduleFormat        = "esm"
+  importFileExtension = "ts"
 }
 
 datasource db {
@@ -16,33 +18,41 @@ enum RentalCategory {
 }
 
 model User {
-  id           String         @id @default(cuid())
-  name         String
-  email        String         @unique
-  passwordHash String
-  listings     RentalItem[]
-  reviews      RentalReview[]
-  createdAt    DateTime       @default(now()) @db.Timestamptz(3)
-  updatedAt    DateTime       @updatedAt @db.Timestamptz(3)
+  id            String               @id @default(cuid())
+  name          String
+  email         String               @unique
+  passwordHash  String
+  listings      RentalItem[]
+  reviews       RentalReview[]
+  sessions      Session[]
+  orders        RentalOrder[]
+  basketItems   BasketItem[]
+  conversations RentalConversation[]
+  messages      ChatMessage[]
+  createdAt     DateTime             @default(now()) @db.Timestamptz(3)
+  updatedAt     DateTime             @updatedAt @db.Timestamptz(3)
 }
 
 model RentalItem {
-  id          String         @id @default(cuid())
-  ownerId     String
-  owner       User           @relation(fields: [ownerId], references: [id])
-  name        String
-  category    RentalCategory
-  image       String
-  location    String
+  id            String               @id @default(cuid())
+  ownerId       String
+  owner         User                 @relation(fields: [ownerId], references: [id])
+  name          String
+  category      RentalCategory
+  image         String
+  location      String
   /// Harga sewa per hari dalam rupiah.
-  price       Int
-  description String
-  included    String[]       @default([])
-  keywords    String?
-  gallery     ProductPhoto[]
-  reviews     RentalReview[]
-  createdAt   DateTime       @default(now()) @db.Timestamptz(3)
-  updatedAt   DateTime       @updatedAt @db.Timestamptz(3)
+  price         Int
+  description   String
+  included      String[]             @default([])
+  keywords      String?
+  gallery       ProductPhoto[]
+  reviews       RentalReview[]
+  orders        RentalOrder[]
+  basketItems   BasketItem[]
+  conversations RentalConversation[]
+  createdAt     DateTime             @default(now()) @db.Timestamptz(3)
+  updatedAt     DateTime             @updatedAt @db.Timestamptz(3)
 
   @@index([category])
   @@index([ownerId])
@@ -70,5 +80,87 @@ model RentalReview {
   createdAt    DateTime   @default(now()) @db.Timestamptz(3)
 
   @@index([rentalItemId, createdAt])
+  @@index([authorId])
+}
+
+model Session {
+  tokenHash String   @id @db.Char(64)
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt DateTime @db.Timestamptz(3)
+
+  @@index([userId])
+  @@index([expiresAt])
+}
+
+model AuthThrottle {
+  key       String   @id
+  attempts  Int
+  expiresAt DateTime @db.Timestamptz(3)
+}
+
+enum RentalOrderStatus {
+  PENDING_PAYMENT
+  CANCELLED
+}
+
+model RentalOrder {
+  id           String            @id @default(cuid())
+  userId       String
+  user         User              @relation(fields: [userId], references: [id])
+  rentalItemId String
+  rentalItem   RentalItem        @relation(fields: [rentalItemId], references: [id])
+  requestId    String            @db.Uuid
+  status       RentalOrderStatus @default(PENDING_PAYMENT)
+  startDate    DateTime          @db.Date
+  returnDate   DateTime          @db.Date
+  service      String
+  dailyPrice   Int
+  serviceFee   Int
+  tax          Int
+  total        Int
+  customerData String
+  expiresAt    DateTime          @db.Timestamptz(3)
+  createdAt    DateTime          @default(now()) @db.Timestamptz(3)
+
+  @@unique([userId, requestId])
+  @@index([userId, createdAt])
+  @@index([rentalItemId, status, expiresAt, startDate, returnDate])
+}
+
+model BasketItem {
+  userId       String
+  user         User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  rentalItemId String
+  rentalItem   RentalItem @relation(fields: [rentalItemId], references: [id], onDelete: Cascade)
+  createdAt    DateTime   @default(now()) @db.Timestamptz(3)
+
+  @@id([userId, rentalItemId])
+  @@index([rentalItemId])
+}
+
+model RentalConversation {
+  id           String        @id @default(cuid())
+  renterId     String
+  renter       User          @relation(fields: [renterId], references: [id], onDelete: Cascade)
+  rentalItemId String
+  rentalItem   RentalItem    @relation(fields: [rentalItemId], references: [id], onDelete: Cascade)
+  updatedAt    DateTime      @updatedAt @db.Timestamptz(3)
+  messages     ChatMessage[]
+
+  @@unique([rentalItemId, renterId])
+  @@index([renterId])
+}
+
+model ChatMessage {
+  id             String             @id @default(cuid())
+  conversationId String
+  conversation   RentalConversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  authorId       String
+  author         User               @relation(fields: [authorId], references: [id])
+  body           String
+  createdAt      DateTime           @default(now()) @db.Timestamptz(3)
+
+  @@index([conversationId, createdAt])
   @@index([authorId])
 }
