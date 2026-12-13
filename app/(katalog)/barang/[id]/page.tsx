@@ -1,11 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { defaultRentalPolicies, findRental, rentals } from "@/lib/catalog/data";
+import { defaultRentalPolicies, findRental } from "@/lib/catalog/data";
 import { ProductDetail } from "../_components/product-detail";
-
-export function generateStaticParams() {
-  return rentals.map(({ id }) => ({ id }));
-}
 
 export async function generateMetadata({ params }: PageProps<"/barang/[id]">): Promise<Metadata> {
   const { id } = await params;

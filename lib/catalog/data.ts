@@ -1,4 +1,4 @@
-import type { CatalogBanner, HelpTopic, PopularSearch, RentalItem, RentalPolicy } from "./types";
+import type { CatalogBanner, HelpTopic, PopularSearch, RentalCheckoutOptions, RentalItem, RentalPolicy } from "./types";
 
 const asset = "/sewa-in/";
 
@@ -78,6 +78,18 @@ export const defaultRentalPolicies: readonly RentalPolicy[] = [
   { title: "Pemakaian", text: "Periksa kondisi dan kelengkapan barang saat serah terima. Tanyakan ketentuan deposit kepada penyedia." },
   { title: "Pengembalian", text: "Kembalikan seluruh perlengkapan sesuai jadwal yang disepakati. Hubungi penyedia jika jadwal berubah." },
 ];
+
+export const rentalCheckout: RentalCheckoutOptions = {
+  genders: [
+    { value: "male", label: "Laki-laki" },
+    { value: "female", label: "Perempuan" },
+  ],
+  services: [
+    { value: "ambil", label: "Ambil di lokasi", fee: 0 },
+    { value: "antar", label: "Pengantaran", fee: 15_000 },
+  ],
+  tax: 0,
+};
 
 export const helpTopics: readonly HelpTopic[] = [
   { title: "Cara Sewa", description: "Cari barang, buka detailnya, lalu tambahkan ke keranjang untuk melihat ringkasan pilihanmu." },

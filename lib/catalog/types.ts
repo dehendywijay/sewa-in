@@ -7,6 +7,12 @@ export type RentalReview = { id: string; author: string; rating: number; comment
 export type CatalogBanner = { title: string; description: string; image: string; category: Category };
 export type PopularSearch = { title: string; image: string };
 export type HelpTopic = { title: string; description: string };
+export type RentalService = { value: string; label: string; fee: number };
+export type RentalCheckoutOptions = {
+  genders: readonly { value: string; label: string }[];
+  services: readonly RentalService[];
+  tax: number;
+};
 
 export type RentalItem = {
   id: string;

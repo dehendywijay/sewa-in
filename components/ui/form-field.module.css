@@ -34,7 +34,7 @@
 
 .control[data-invalid="true"] { border-color: #b42318; }
 
-.control input {
+.control :is(input, select, textarea) {
   width: 100%;
   min-width: 0;
   min-height: 49px;
@@ -45,7 +45,12 @@
   outline: none;
 }
 
-.control input::placeholder { color: var(--text-secondary); opacity: 1; }
+.control :is(input, textarea)::placeholder, .control select:invalid { color: var(--text-secondary); opacity: 1; }
+.control :is(select, input[type="date"]) { color-scheme: light; }
+.control [type="date"]::-webkit-date-and-time-value { text-align: left; }
+.control[data-multiline="true"] { align-items: flex-start; }
+.control[data-multiline="true"] > svg { margin-top: 15px; }
+.control textarea { padding-block: 12px; resize: vertical; }
 
 .toggle {
   display: grid;

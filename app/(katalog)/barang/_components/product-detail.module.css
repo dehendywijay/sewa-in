@@ -106,7 +106,7 @@
 .facts div { padding: 13px 15px; border: 1px solid var(--card-border); border-radius: 10px; background: var(--primary); }
 .facts dt { margin-bottom: 3px; color: var(--text-secondary); font-size: 0.82rem; }
 .facts dd { font-size: 0.98rem; font-weight: 750; }
-.facts small, .summaryPrice small { color: var(--text-secondary); font-size: 0.83rem; font-weight: 500; }
+.facts small { color: var(--text-secondary); font-size: 0.83rem; font-weight: 500; }
 
 .included { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px 19px; padding-left: 19px; list-style: disc; }
 .included li { padding-left: 2px; font-size: 0.95rem; }
@@ -118,9 +118,6 @@
 .notes dt { margin-bottom: 3px; font-weight: 750; }
 .rating { margin-left: 9px; font-size: 0.85rem; }
 
-.summaryName { margin-bottom: 5px; font-size: 1.15rem; font-weight: 750; }
-.summaryLocation { display: flex; align-items: center; gap: 5px; color: var(--text-secondary); }
-.summaryPrice { margin: 14px 0; font-size: 1.17rem; font-weight: 800; }
 .modalText { color: var(--text-secondary); line-height: 1.6; }
 .shareField { display: grid; gap: 6px; font-size: 0.9rem; font-weight: 650; }
 .shareField input { min-width: 0; padding: 10px; border: 1px solid var(--border); border-radius: 7px; background: var(--primary); }

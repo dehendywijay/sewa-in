@@ -2,8 +2,7 @@
 
 import Image from "next/image";
 import { useState, type ReactNode } from "react";
-import { useCatalog } from "@/app/_components/catalog-frame";
-import { Button } from "@/components/ui/button";
+import { Button, ButtonLink } from "@/components/ui/button";
 import { CarouselControls } from "@/components/ui/carousel-controls";
 import { CarouselDots } from "@/components/ui/carousel-dots";
 import { Icon } from "@/components/ui/icon";
@@ -31,10 +30,9 @@ function DetailPanel({ tab, active, children }: { tab: TabValue; active: TabValu
 }
 
 export function ProductDetail({ item, policies }: { item: RentalItem; policies: readonly RentalPolicy[] }) {
-  const { addToBasket } = useCatalog();
   const [active, setActive] = useState<TabValue>("deskripsi");
   const [photoIndex, setPhotoIndex] = useState(0);
-  const [dialog, setDialog] = useState<"chat" | "rent" | "share" | null>(null);
+  const [dialog, setDialog] = useState<"chat" | "share" | null>(null);
   const [copied, setCopied] = useState(false);
   const [shareLink, setShareLink] = useState("");
 
@@ -90,7 +88,7 @@ export function ProductDetail({ item, policies }: { item: RentalItem; policies: 
             <CarouselDots className={styles.dots} label="Pilih foto" slides={photos.map(({ alt }, index) => `Foto ${index + 1} · ${alt}`)}
               selected={photoIndex} onChange={setPhotoIndex} />
           )}
-          <Button className={styles.rentButton} onClick={() => setDialog("rent")}>Cek barang sekarang <Icon name="arrow" size={18} /></Button>
+          <ButtonLink className={styles.rentButton} href={`/barang/${item.id}/pembayaran`}>Cek barang sekarang <Icon name="arrow" size={18} /></ButtonLink>
         </div>
         <div role="status" className={styles.shareStatus}>{copied && <p>Tautan barang berhasil disalin.</p>}</div>
       </div>
@@ -137,16 +135,6 @@ export function ProductDetail({ item, policies }: { item: RentalItem; policies: 
         </DetailPanel>
       </div>
 
-      {dialog === "rent" && (
-        <Modal title="Ringkasan sewa" onClose={() => setDialog(null)}>
-          <p className={styles.summaryName}>{item.name}</p>
-          <p className={styles.summaryLocation}><Icon name="pin" size={16} /> {item.location}</p>
-          <p className={styles.summaryPrice}>{price} <small>/ hari</small></p>
-          <Button variant="secondary" onClick={() => { setDialog(null); addToBasket(item); }}>
-            <Icon name="basket" size={19} /> Tambah ke keranjang
-          </Button>
-        </Modal>
-      )}
       {dialog === "chat" && (
         <Modal title="Chat penyedia" onClose={() => setDialog(null)}>
           <p className={styles.modalText}>Kontak penyedia {item.name} akan tersedia saat layanan chat dibuka.</p>

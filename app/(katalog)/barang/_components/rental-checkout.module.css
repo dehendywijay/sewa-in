@@ -1,0 +1,140 @@
+.page {
+  max-width: 1180px;
+  padding-block: clamp(24px, 3.8vw, 52px) clamp(36px, 5vw, 72px);
+}
+
+.back {
+  display: inline-flex;
+  min-height: 40px;
+  align-items: center;
+  gap: 7px;
+  border-radius: 6px;
+  color: var(--text-secondary);
+  font-size: 0.89rem;
+  font-weight: 700;
+}
+
+.back:hover { color: var(--text-primary); text-decoration: underline; text-underline-offset: 4px; }
+
+.heading {
+  margin: 7px 0 clamp(20px, 2.7vw, 31px);
+  font-size: clamp(2rem, 4.1vw, 3.28rem);
+  font-weight: 800;
+  line-height: 1.12;
+  letter-spacing: -0.055em;
+}
+
+.sections { display: grid; gap: 20px; }
+.loading { min-height: 45vh; color: var(--text-secondary); }
+
+.previewNote {
+  display: flex;
+  width: fit-content;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 21px;
+  padding: 9px 12px;
+  border-radius: 8px;
+  background: var(--primary);
+  color: var(--text-secondary);
+  font-size: 0.88rem;
+}
+
+.previewNote svg { flex: none; color: var(--text-primary); }
+
+.formColumns {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 24px clamp(32px, 6vw, 84px);
+}
+
+.fields { display: grid; min-width: 0; align-content: start; gap: 14px; }
+.fields:nth-child(2) { padding-top: calc(1.45rem + 14px); }
+.fields h3 { color: var(--text-primary); font-size: 1rem; font-weight: 780; line-height: 1.45; }
+.fields:nth-child(2) h3 { margin-top: 4px; }
+.birthFields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+
+.formActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 15px;
+  margin-top: 25px;
+}
+
+.formActions p { color: var(--text-secondary); font-size: 0.87rem; }
+.formActions :global(.button) { min-width: 110px; }
+
+.summaryGrid { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); align-items: start; gap: 20px; }
+.item { display: flex; align-items: center; gap: 12px; margin-bottom: 20px; }
+
+.itemIcon {
+  display: grid;
+  width: 46px;
+  height: 46px;
+  flex: none;
+  place-items: center;
+  border: 1px solid #f59e0b47;
+  border-radius: 11px;
+  background: #fff7e7;
+}
+
+.item p { font-weight: 770; }
+.item div span { display: flex; align-items: center; gap: 3px; margin-top: 2px; color: var(--text-secondary); font-size: 0.84rem; }
+.item div span svg { flex: none; }
+
+.schedule {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: stretch;
+  gap: 8px;
+}
+
+.dateSlot {
+  min-width: 0;
+  padding: 12px;
+  border: 1px solid var(--card-border);
+  border-radius: 10px;
+  background: var(--primary);
+}
+
+.dateSlot dt { margin-bottom: 4px; color: var(--text-secondary); font-size: 0.78rem; }
+.dateSlot dd { font-size: 0.87rem; font-weight: 750; }
+.dateArrow { display: grid; place-items: center; color: var(--text-secondary); }
+.duration { margin-top: 13px; color: var(--text-secondary); font-size: 0.86rem; }
+
+.prices { display: grid; gap: 12px; }
+.prices div { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; gap: 9px; font-size: 0.91rem; }
+.prices dd { font-weight: 700; text-align: right; white-space: nowrap; }
+.prices small { display: block; margin-top: 2px; color: var(--text-secondary); font-size: 0.78rem; }
+
+.prices .total {
+  margin-top: 5px;
+  padding-top: 14px;
+  border-top: 1px solid var(--card-border);
+  font-weight: 800;
+}
+
+.total dd { font-size: 1.15rem; font-weight: 800; }
+.payButton { width: 100%; min-height: 45px; margin-top: 19px; }
+.paymentPreview { display: grid; gap: 10px; }
+.paymentPreview strong { font-size: 1.3rem; }
+.paymentPreview :global(.button) { justify-self: start; }
+.previewText { margin-bottom: 5px; color: var(--text-secondary); }
+
+@media (max-width: 900px) {
+  .birthFields { grid-template-columns: minmax(0, 1fr); }
+}
+
+@media (max-width: 720px) {
+  .page { padding-top: 15px; }
+  .sections, .summaryGrid { gap: 15px; }
+  .formColumns, .summaryGrid { grid-template-columns: minmax(0, 1fr); }
+  .fields:nth-child(2) { padding-top: 0; }
+  .birthFields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (max-width: 400px) {
+  .birthFields { grid-template-columns: minmax(0, 1fr); }
+  .dateSlot { padding: 9px; }
+}
