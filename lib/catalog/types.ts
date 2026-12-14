@@ -1,11 +1,11 @@
-export const categories = ["Semua", "Elektronik", "Handphone & Gadget", "Otomotif", "Fashion", "Lifestyle"] as const;
+export const categoryLabels = { ELEKTRONIK: "Elektronik", HANDPHONE_GADGET: "Handphone & Gadget", OTOMOTIF: "Otomotif", FASHION: "Fashion", LIFESTYLE: "Lifestyle" } as const;
+export const categories = ["Semua", ...Object.values(categoryLabels)] as const;
 export type Category = (typeof categories)[number];
 
 export type ProductPhoto = { src: string; alt: string };
 export type RentalPolicy = { title: string; text: string };
 export type RentalReview = { id: string; author: string; rating: number; comment: string };
 export type CatalogBanner = { title: string; description: string; image: string; category: Category };
-export type PopularSearch = { title: string; image: string };
 export type HelpTopic = { title: string; description: string };
 export type RentalService = { value: string; label: string; fee: number };
 export type RentalCheckoutOptions = {

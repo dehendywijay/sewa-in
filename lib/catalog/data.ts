@@ -1,4 +1,4 @@
-import type { CatalogBanner, HelpTopic, PopularSearch, RentalCheckoutOptions, RentalItem, RentalPolicy } from "./types";
+import type { RentalItem } from "./types";
 
 const asset = "/sewa-in/";
 
@@ -56,45 +56,4 @@ const products = {
 } satisfies Record<string, Omit<RentalItem, "id">>;
 
 export const rentals: readonly RentalItem[] = Object.entries(products).map(([id, item]) => ({ id, ...item }));
-
-export function findRental(id: string) {
-  return rentals.find((item) => item.id === id);
-}
-
-export const popularSearches: readonly PopularSearch[] = [
-  { title: "Rental PS", image: products.ps5.image },
-  { title: "Angkot", image: products.angkot.image },
-  { title: "iPhone", image: products.iphone.image },
-];
-
-export const banners: readonly CatalogBanner[] = [
-  { title: "Sewa barang jadi lebih mudah.", description: "Dari konsol game sampai kendaraan, temukan barang sewaan untuk kebutuhanmu.", image: `${asset}hero.webp`, category: "Semua" },
-  { title: "Siap main kapan saja.", description: "Sewa konsol untuk mabar, akhir pekan, atau acara bareng teman.", image: products.ps5.image, category: products.ps5.category },
-  { title: "Jalan-jalan lebih praktis.", description: "Temukan pilihan kendaraan sewaan untuk perjalananmu berikutnya.", image: products.angkot.image, category: products.angkot.category },
-];
-
-export const defaultRentalPolicies: readonly RentalPolicy[] = [
-  { title: "Pengambilan", text: "Konfirmasi tanggal, jam, dan titik serah terima dengan penyedia sebelum mengambil barang." },
-  { title: "Pemakaian", text: "Periksa kondisi dan kelengkapan barang saat serah terima. Tanyakan ketentuan deposit kepada penyedia." },
-  { title: "Pengembalian", text: "Kembalikan seluruh perlengkapan sesuai jadwal yang disepakati. Hubungi penyedia jika jadwal berubah." },
-];
-
-export const rentalCheckout: RentalCheckoutOptions = {
-  genders: [
-    { value: "male", label: "Laki-laki" },
-    { value: "female", label: "Perempuan" },
-  ],
-  services: [
-    { value: "ambil", label: "Ambil di lokasi", fee: 0 },
-    { value: "antar", label: "Pengantaran", fee: 15_000 },
-  ],
-  tax: 0,
-};
-
-export const helpTopics: readonly HelpTopic[] = [
-  { title: "Cara Sewa", description: "Cari barang, buka detailnya, lalu tambahkan ke keranjang untuk melihat ringkasan pilihanmu." },
-  { title: "Pusat Bantuan", description: "Informasi bantuan akan tersedia saat layanan sewa dibuka." },
-  { title: "Tentang Kami", description: "Sewa-in mempertemukan pencari barang sewaan dengan pilihan barang untuk berbagai kebutuhan." },
-  { title: "Rilis Fitur Terbaru", description: "Jelajahi katalog, cari barang, dan coba keranjang pada pratinjau Sewa-in." },
-];
 
