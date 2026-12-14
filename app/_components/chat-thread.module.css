@@ -1,0 +1,9 @@
+.thread, .compose, .messages { display: grid; gap: 10px; }
+.messages { max-height: 270px; overflow: auto; padding: 12px; border: 1px solid var(--card-border); border-radius: 10px; background: var(--primary); }
+.message { justify-self: start; max-width: 90%; padding: 8px 11px; border-radius: 9px; background: var(--surface); overflow-wrap: anywhere; }
+.message[data-mine="true"] { justify-self: end; background: var(--secondary); color: var(--text-inverse); }
+.message strong { font-size: 0.8rem; }
+.message p { font-size: 0.9rem; white-space: pre-wrap; }
+.empty { color: var(--text-secondary); }
+.compose :global(.button) { justify-self: start; }
+.error { color: #b42318; font-size: 0.85rem; }

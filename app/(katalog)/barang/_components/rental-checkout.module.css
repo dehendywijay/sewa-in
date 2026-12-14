@@ -102,6 +102,9 @@
 .dateSlot dd { font-size: 0.87rem; font-weight: 750; }
 .dateArrow { display: grid; place-items: center; color: var(--text-secondary); }
 .duration { margin-top: 13px; color: var(--text-secondary); font-size: 0.86rem; }
+.availability { color: var(--text-primary); font-size: 0.88rem; font-weight: 700; }
+.availability:not(:empty) { margin-top: 8px; }
+.availability[data-unavailable="true"] { color: #b42318; }
 
 .prices { display: grid; gap: 12px; }
 .prices div { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; gap: 9px; font-size: 0.91rem; }
@@ -121,6 +124,7 @@
 .paymentPreview strong { font-size: 1.3rem; }
 .paymentPreview :global(.button) { justify-self: start; }
 .previewText { margin-bottom: 5px; color: var(--text-secondary); }
+.submitError { margin-top: 8px; color: #b42318; font-size: 0.86rem; }
 
 @media (max-width: 900px) {
   .birthFields { grid-template-columns: minmax(0, 1fr); }
