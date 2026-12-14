@@ -1,6 +1,17 @@
-import { banners, popularSearches, rentals } from "@/lib/catalog/data";
+import { Suspense } from "react";
+import { connection } from "next/server";
+import { catalogHighlights } from "@/lib/catalog/data";
+import { listRentals } from "@/lib/server/catalog";
+import { CatalogNotice } from "../_components/catalog-notice";
 import { Home } from "../_components/home";
 
 export default function HomePage() {
-  return <Home rentals={rentals} banners={banners} popularSearches={popularSearches} />;
+  return <Suspense fallback={<CatalogNotice>Memuat katalog…</CatalogNotice>}><HomeCatalog /></Suspense>;
+}
+
+async function HomeCatalog() {
+  await connection();
+  const items = await listRentals().catch(() => null);
+  if (!items) return <CatalogNotice>Katalog sedang tidak tersedia. Coba lagi nanti.</CatalogNotice>;
+  return <Home rentals={items} {...catalogHighlights(items)} />;
 }

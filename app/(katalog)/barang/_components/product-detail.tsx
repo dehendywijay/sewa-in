@@ -1,7 +1,10 @@
 "use client";
 
 import Image from "next/image";
+import Link from "next/link";
 import { useState, type ReactNode } from "react";
+import { useCatalog } from "@/app/_components/catalog-frame";
+import { ChatThread } from "@/app/_components/chat-thread";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { CarouselControls } from "@/components/ui/carousel-controls";
 import { CarouselDots } from "@/components/ui/carousel-dots";
@@ -30,6 +33,7 @@ function DetailPanel({ tab, active, children }: { tab: TabValue; active: TabValu
 }
 
 export function ProductDetail({ item, policies }: { item: RentalItem; policies: readonly RentalPolicy[] }) {
+  const { user } = useCatalog();
   const [active, setActive] = useState<TabValue>("deskripsi");
   const [photoIndex, setPhotoIndex] = useState(0);
   const [dialog, setDialog] = useState<"chat" | "share" | null>(null);
@@ -137,7 +141,9 @@ export function ProductDetail({ item, policies }: { item: RentalItem; policies: 
 
       {dialog === "chat" && (
         <Modal title="Chat penyedia" onClose={() => setDialog(null)}>
-          <p className={styles.modalText}>Kontak penyedia {item.name} akan tersedia saat layanan chat dibuka.</p>
+          {user ? <ChatThread itemId={item.id} /> : (
+            <p className={styles.modalText}><Link className="underline" href={{ pathname: "/login", query: { next: `/barang/${item.id}` } }}>Masuk</Link> untuk mengirim pesan ke penyedia.</p>
+          )}
         </Modal>
       )}
       {dialog === "share" && (
