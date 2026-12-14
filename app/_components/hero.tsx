@@ -30,8 +30,10 @@ export function Hero({ banners, onExplore }: { banners: readonly CatalogBanner[]
           <Button variant="secondary" onClick={() => onExplore(banner.category)}>Jelajahi barang <Icon name="arrow" size={19} /></Button>
         </div>
       </div>
-      <CarouselControls label="Banner" variant="glass" onPrevious={() => move(-1)} onNext={() => move(1)} />
-      <CarouselDots className={styles.heroDots} label="Pilih banner" slides={banners.map(({ title }) => title)} selected={index} onChange={setIndex} />
+      {banners.length > 1 && <>
+        <CarouselControls label="Banner" variant="glass" onPrevious={() => move(-1)} onNext={() => move(1)} />
+        <CarouselDots className={styles.heroDots} label="Pilih banner" slides={banners.map(({ title }) => title)} selected={index} onChange={setIndex} />
+      </>}
     </section>
   );
 }

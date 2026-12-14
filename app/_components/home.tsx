@@ -1,58 +1,97 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { FilterPills } from "@/components/ui/filter-pills";
 import { Icon } from "@/components/ui/icon";
 import { MediaCard } from "@/components/ui/media-card";
 import { SectionPanel } from "@/components/ui/section-panel";
-import { categories, type CatalogBanner, type PopularSearch, type RentalItem } from "@/lib/catalog/types";
-import { filterRentals } from "@/lib/catalog/search";
+import { apiMessage, requestApi } from "@/lib/api-client";
+import { categories, type CatalogBanner, type Category, type RentalItem } from "@/lib/catalog/types";
 import { useCatalog } from "./catalog-frame";
 import { Hero } from "./hero";
 import { RentalCarousel } from "./rental-carousel";
 import styles from "./home.module.css";
 
-export function Home({ rentals, banners, popularSearches }: {
-  rentals: readonly RentalItem[];
+export function Home({ initialItems, banners, featuredItems }: {
+  initialItems: RentalItem[];
   banners: readonly CatalogBanner[];
-  popularSearches: readonly PopularSearch[];
+  featuredItems: readonly RentalItem[];
 }) {
   const { query, category, setCategory, showCatalog, clearSearch } = useCatalog();
-
-  const items = filterRentals(rentals, query, category);
+  const searchUrl = query || category !== "Semua"
+    ? `/api/barang?${new URLSearchParams({ q: query, category })}`
+    : null;
 
   return (
     <main id="konten" tabIndex={-1}>
       <Hero banners={banners} onExplore={showCatalog} />
       <div className={`site-shell ${styles.sections}`}>
-        <SectionPanel id="populer" title="Pencarian paling banyak dicari nih!">
-          <div className={styles.popularGrid}>
-            {popularSearches.map(({ title, image }) => (
-              <MediaCard key={title} title={title} image={image} variant="category"
-                sizes="(max-width: 520px) 85vw, (max-width: 760px) 42vw, (max-width: 1550px) 29vw, 440px"
-                onSelect={() => showCatalog("Semua", title)} />
-            ))}
-          </div>
-        </SectionPanel>
-        <SectionPanel id="promo" title="Promo kamu untuk user baru!">
-          <FilterPills label="Kategori promo" options={categories} selected={category} onChange={setCategory} />
-          <div aria-live="polite" className={query ? styles.searchSummary : "sr-only"}>
-            {query ? (
-              <><span>{items.length} hasil untuk “{query}”</span><button type="button" onClick={clearSearch}>Hapus pencarian <Icon name="close" size={15} /></button></>
-            ) : `${items.length} barang dalam kategori ${category}`}
-          </div>
-          {items.length ? (
-            <RentalCarousel key={`${category}:${query}`} items={items} />
-          ) : (
-            <div className={styles.emptyState}>
-              <Icon name="search" size={32} />
-              <h3>Barang belum ditemukan</h3>
-              <p>Coba kata kunci atau kategori lain.</p>
-              <Button variant="outline" onClick={() => showCatalog("Semua")}>Tampilkan semua barang</Button>
+        {featuredItems.length > 0 && (
+          <SectionPanel id="populer" title="Pilihan barang">
+            <div className={styles.popularGrid}>
+              {featuredItems.map(({ id, name, image }) => (
+                <MediaCard key={id} title={name} image={image} variant="category" href={`/barang/${id}`}
+                  sizes="(max-width: 520px) 85vw, (max-width: 760px) 42vw, (max-width: 1550px) 29vw, 440px" />
+              ))}
             </div>
-          )}
+          </SectionPanel>
+        )}
+        <SectionPanel id="promo" title="Katalog barang">
+          <FilterPills label="Kategori barang" options={categories} selected={category} onChange={setCategory} />
+          <CatalogResults key={searchUrl ?? "catalog"} initialItems={initialItems} url={searchUrl} query={query} category={category}
+            onClearSearch={clearSearch} onReset={() => showCatalog("Semua")} />
         </SectionPanel>
       </div>
     </main>
+  );
+}
+
+function CatalogResults({ initialItems, url, query, category, onClearSearch, onReset }: {
+  initialItems: RentalItem[];
+  url: string | null;
+  query: string;
+  category: Category;
+  onClearSearch: () => void;
+  onReset: () => void;
+}) {
+  const [result, setResult] = useState<{ items: RentalItem[] } | { error: string } | null>(null);
+  const [attempt, setAttempt] = useState(0);
+
+  useEffect(() => {
+    if (!url) return;
+    const controller = new AbortController();
+    requestApi<{ items: RentalItem[] }>(url, "GET", undefined, controller.signal)
+      .then((data) => { if (!controller.signal.aborted) setResult(data); })
+      .catch((error) => { if (!controller.signal.aborted) setResult({ error: apiMessage(error) }); });
+    return () => controller.abort();
+  }, [url, attempt]);
+
+  if (url && !result) return <p className={styles.emptyState} role="status">Memuat hasil katalog…</p>;
+  if (url && result && "error" in result) {
+    return (
+      <div className={styles.emptyState}>
+        <p role="alert">{result.error}</p>
+        <Button variant="outline" onClick={() => { setResult(null); setAttempt((count) => count + 1); }}>Coba lagi</Button>
+      </div>
+    );
+  }
+
+  const items = result && "items" in result ? result.items : initialItems;
+  return (
+    <>
+      <div aria-live="polite" className={query ? styles.searchSummary : "sr-only"}>
+        {query ? (
+          <><span>{items.length} hasil untuk “{query}”</span><button type="button" onClick={onClearSearch}>Hapus pencarian <Icon name="close" size={15} /></button></>
+        ) : `${items.length} barang dalam kategori ${category}`}
+      </div>
+      {items.length ? <RentalCarousel items={items} /> : (
+        <div className={styles.emptyState}>
+          <Icon name="search" size={32} />
+          <h3>{url ? "Barang belum ditemukan" : "Katalog belum berisi barang"}</h3>
+          {url && <><p>Coba kata kunci atau kategori lain.</p><Button variant="outline" onClick={onReset}>Tampilkan semua barang</Button></>}
+        </div>
+      )}
+    </>
   );
 }

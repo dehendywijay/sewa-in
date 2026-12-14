@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
+import { createContext, Fragment, useContext, useEffect, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { SiteFooter } from "@/components/ui/site-footer";
 import { SiteHeader } from "@/components/ui/site-header";
@@ -16,7 +16,11 @@ type CatalogState = {
   showCatalog: (category: Category, query?: string) => void;
   clearSearch: () => void;
   user: Account | null;
-  addToBasket: (item: RentalItem) => Promise<void>;
+  sessionPending: boolean;
+  sessionError: string;
+  retrySession: () => void;
+  basketPending: boolean;
+  addToBasket: (itemId: string) => Promise<void>;
   refreshBasket: () => Promise<void>;
   signOut: () => Promise<void>;
 };
@@ -37,23 +41,42 @@ export function CatalogFrame({ children, helpTopics }: { children: ReactNode; he
   const [dialog, setDialog] = useState<DialogContent | null>(null);
   const [basket, setBasket] = useState<RentalItem[]>([]);
   const [user, setUser] = useState<Account | null>(null);
+  const [sessionPending, setSessionPending] = useState(true);
+  const [sessionError, setSessionError] = useState("");
+  const [sessionAttempt, setSessionAttempt] = useState(0);
   const [basketError, setBasketError] = useState("");
   const [basketPending, setBasketPending] = useState(false);
 
   useEffect(() => {
     const controller = new AbortController();
     requestApi<{ user: Account | null }>("/api/auth/session", "GET", undefined, controller.signal).then(({ user: account }) => {
+      if (controller.signal.aborted) return;
+      setSessionPending(false);
       setUser(account);
-      if (account) return requestApi<{ items: RentalItem[] }>("/api/keranjang", "GET", undefined, controller.signal).then(({ items }) => setBasket(items));
+      if (!account) return;
+      setBasketPending(true);
+      requestApi<{ items: RentalItem[] }>("/api/keranjang", "GET", undefined, controller.signal)
+        .then(({ items }) => { if (!controller.signal.aborted) setBasket(items); })
+        .catch((error) => { if (!controller.signal.aborted) setBasketError(apiMessage(error)); })
+        .finally(() => { if (!controller.signal.aborted) setBasketPending(false); });
     }).catch((error: unknown) => {
-      if (!controller.signal.aborted) setBasketError(apiMessage(error));
+      if (!controller.signal.aborted) {
+        setSessionError(apiMessage(error));
+        setSessionPending(false);
+      }
     });
     return () => controller.abort();
-  }, []);
+  }, [sessionAttempt]);
+
+  function retrySession() {
+    setSessionError("");
+    setSessionPending(true);
+    setSessionAttempt((count) => count + 1);
+  }
 
   function showCatalog(nextCategory: Category, nextQuery = "") {
     setCategory(nextCategory);
-    setQuery(nextQuery);
+    setQuery(nextQuery.trim());
     setSearchValue(nextQuery);
 
     if (window.location.pathname === "/") document.getElementById("promo")?.scrollIntoView({ block: "start" });
@@ -65,31 +88,21 @@ export function CatalogFrame({ children, helpTopics }: { children: ReactNode; he
     setSearchValue("");
   }
 
-  async function refreshBasket() {
-    if (!user) return;
-    const { items } = await requestApi<{ items: RentalItem[] }>("/api/keranjang");
-    setBasket(items);
+  function refreshBasket() {
+    return syncBasket("GET");
   }
 
-  async function addToBasket(item: RentalItem) {
-    setBasketError("");
-    setDialog({ type: "basket" });
-    if (!user) {
-      setBasket((current) => current.some(({ id }) => id === item.id) ? current : [...current, item]);
-      return;
-    }
-    await changeBasket("POST", item.id);
+  function addToBasket(itemId: string) {
+    setDialog({ type: "basket", returnPath: `/barang/${itemId}/pembayaran` });
+    return syncBasket("POST", itemId);
   }
 
-  async function changeBasket(method: "POST" | "DELETE", rentalItemId: string) {
-    if (!user) {
-      setBasket((current) => current.filter(({ id }) => id !== rentalItemId));
-      return;
-    }
+  async function syncBasket(method: "GET" | "POST" | "DELETE", rentalItemId?: string) {
+    if (!user || basketPending) return;
     setBasketPending(true);
     setBasketError("");
     try {
-      const { items } = await requestApi<{ items: RentalItem[] }>("/api/keranjang", method, { rentalItemId });
+      const { items } = await requestApi<{ items: RentalItem[] }>("/api/keranjang", method, rentalItemId ? { rentalItemId } : undefined);
       setBasket(items);
     } catch (error) { setBasketError(apiMessage(error)); }
     finally { setBasketPending(false); }
@@ -99,6 +112,8 @@ export function CatalogFrame({ children, helpTopics }: { children: ReactNode; he
     await requestApi("/api/auth/logout", "POST");
     setUser(null);
     setBasket([]);
+    setBasketError("");
+    setDialog(null);
     router.replace("/");
   }
 
@@ -108,17 +123,19 @@ export function CatalogFrame({ children, helpTopics }: { children: ReactNode; he
   }
 
   return (
-    <CatalogContext.Provider value={{ query, category, setCategory, showCatalog, clearSearch, user, addToBasket, refreshBasket, signOut }}>
+    <CatalogContext.Provider value={{ query, category, setCategory, showCatalog, clearSearch, user, sessionPending, sessionError, retrySession,
+      basketPending, addToBasket, refreshBasket, signOut }}>
       <a className="skip-link" href="#konten">Lewati ke konten</a>
       <SiteHeader searchValue={searchValue} onSearchChange={setSearchValue}
-        onSearch={(value) => showCatalog("Semua", value)} basketCount={basket.length} signedIn={Boolean(user)}
+        onSearch={(value) => showCatalog("Semua", value)} basketCount={basket.length} signedIn={Boolean(user)} checkingSession={sessionPending}
         onBasket={() => setDialog({ type: "basket" })} />
-      {children}
+      <Fragment key={user?.id ?? "guest"}>{children}</Fragment>
       <SiteFooter productLinks={categories.slice(1)} helpLinks={helpTopics.map(({ title }) => title)}
         onProductSelect={showCatalog} onHelpSelect={showHelp} />
       {dialog && (
-        <CatalogDialog content={dialog} basket={basket} error={basketError} pending={basketPending} onClose={() => setDialog(null)}
-          onRemove={(id) => void changeBasket("DELETE", id)} />
+        <CatalogDialog content={dialog} basket={basket} error={sessionError || basketError} signedIn={Boolean(user)}
+          pending={sessionPending || basketPending} onClose={() => setDialog(null)}
+          onRetry={sessionError ? retrySession : () => void refreshBasket()} onRemove={(id) => void syncBasket("DELETE", id)} />
       )}
     </CatalogContext.Provider>
   );

@@ -17,7 +17,7 @@ const day = new Intl.DateTimeFormat("id-ID", { dateStyle: "medium", timeZone: "U
 const expiry = new Intl.DateTimeFormat("id-ID", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Jakarta" });
 
 export function AccountDashboard() {
-  const { user, signOut } = useCatalog();
+  const { user, sessionPending, sessionError, retrySession, basketPending, signOut } = useCatalog();
   const [orders, setOrders] = useState<Order[] | null>(null);
   const [conversations, setConversations] = useState<Conversation[] | null>(null);
   const [chat, setChat] = useState<Conversation | null>(null);
@@ -33,6 +33,7 @@ export function AccountDashboard() {
       requestApi<{ orders: Order[] }>("/api/pemesanan", "GET", undefined, controller.signal),
       requestApi<{ conversations: Conversation[] }>("/api/chat", "GET", undefined, controller.signal),
     ]).then(([orderList, inbox]) => {
+      if (controller.signal.aborted) return;
       setOrders(orderList.orders);
       setConversations(inbox.conversations);
     }).catch((failure) => { if (!controller.signal.aborted) setError(apiMessage(failure)); });
@@ -57,13 +58,16 @@ export function AccountDashboard() {
     setPending(true);
     setError("");
     try { await signOut(); }
-    catch (failure) { setError(apiMessage(failure)); setPending(false); }
+    catch (failure) { setError(apiMessage(failure)); }
+    finally { setPending(false); }
   }
 
   return (
     <main id="konten" tabIndex={-1} className={`site-shell ${styles.page}`}>
-      <div className={styles.heading}><h1>Akun saya</h1>{user && <Button variant="outline" disabled={pending} onClick={logout}>Keluar</Button>}</div>
-      {!user ? <ButtonLink href="/login?next=/akun">Masuk untuk melihat akun</ButtonLink> : (
+      <div className={styles.heading}><h1>Akun saya</h1>{user && <Button variant="outline" disabled={pending || basketPending} onClick={logout}>Keluar</Button>}</div>
+      {sessionPending ? <p role="status">Memeriksa sesi…</p> : sessionError ? (
+        <><p role="alert" className={styles.error}>{sessionError}</p><Button variant="outline" onClick={retrySession}>Coba lagi</Button></>
+      ) : !user ? <ButtonLink href="/login?next=/akun">Masuk untuk melihat akun</ButtonLink> : (
         <>
           <p className={styles.account}>{user.name} <span>{user.email}</span></p>
           {error && <p role="alert" className={styles.error}>{error}</p>}

@@ -33,7 +33,7 @@ function DetailPanel({ tab, active, children }: { tab: TabValue; active: TabValu
 }
 
 export function ProductDetail({ item, policies }: { item: RentalItem; policies: readonly RentalPolicy[] }) {
-  const { user } = useCatalog();
+  const { user, sessionPending, sessionError, retrySession } = useCatalog();
   const [active, setActive] = useState<TabValue>("deskripsi");
   const [photoIndex, setPhotoIndex] = useState(0);
   const [dialog, setDialog] = useState<"chat" | "share" | null>(null);
@@ -141,7 +141,9 @@ export function ProductDetail({ item, policies }: { item: RentalItem; policies: 
 
       {dialog === "chat" && (
         <Modal title="Chat penyedia" onClose={() => setDialog(null)}>
-          {user ? <ChatThread itemId={item.id} /> : (
+          {sessionPending ? <p className={styles.modalText} role="status">Memeriksa sesi…</p> : sessionError ? (
+            <><p className={styles.modalText} role="alert">{sessionError}</p><Button variant="outline" onClick={retrySession}>Coba lagi</Button></>
+          ) : user ? <ChatThread itemId={item.id} /> : (
             <p className={styles.modalText}><Link className="underline" href={{ pathname: "/login", query: { next: `/barang/${item.id}` } }}>Masuk</Link> untuk mengirim pesan ke penyedia.</p>
           )}
         </Modal>

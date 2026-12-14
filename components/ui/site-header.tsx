@@ -11,6 +11,7 @@ export function SiteHeader({
   searchValue,
   onSearchChange,
   signedIn,
+  checkingSession,
 }: {
   onSearch: (value: string) => void;
   onBasket: () => void;
@@ -18,6 +19,7 @@ export function SiteHeader({
   searchValue: string;
   onSearchChange: (value: string) => void;
   signedIn: boolean;
+  checkingSession: boolean;
 }) {
   return (
     <header className="site-header" id="beranda">
@@ -31,8 +33,8 @@ export function SiteHeader({
             <Icon name="basket" size={23} />
             {basketCount > 0 && <span className="basket-button__count" aria-hidden="true">{basketCount}</span>}
           </button>
-          <div className="site-header__account">
-            {signedIn ? <ButtonLink variant="light" href="/akun">Akun</ButtonLink> : (
+          <div className="site-header__account" aria-busy={checkingSession}>
+            {checkingSession ? <span className="sr-only">Memeriksa sesi…</span> : signedIn ? <ButtonLink variant="light" href="/akun">Akun</ButtonLink> : (
               <><ButtonLink variant="light" href="/login">Masuk</ButtonLink><ButtonLink variant="secondary" href="/register">Daftar</ButtonLink></>
             )}
           </div>

@@ -16,6 +16,7 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [message, setMessage] = useState("");
   const [pending, setPending] = useState(false);
+  const [formVersion, setFormVersion] = useState(0);
   const registering = mode === "register";
   const action = registering ? "Daftar" : "Masuk";
 
@@ -35,11 +36,13 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
     setPending(true);
     try {
       await requestApi(`/api/auth/${mode}`, "POST", result.data);
+      setFormVersion((version) => version + 1);
       router.replace(next);
       router.refresh();
     } catch (error) {
       if (error instanceof ClientApiError) setErrors(error.fields);
       setMessage(apiMessage(error));
+    } finally {
       setPending(false);
     }
   }
@@ -64,7 +67,7 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
         <h1 id="auth-title">{registering ? "Buat akun Sewa-in" : "Masuk ke Sewa-in"}</h1>
         <p>{registering ? "Daftar untuk mulai mencari dan menyimpan barang sewaan pilihanmu." : "Selamat datang kembali! Masuk untuk melanjutkan."}</p>
       </div>
-      <form className={styles.form} method="post" noValidate onSubmit={submit} onInput={clearFeedback}>
+      <form key={formVersion} className={styles.form} method="post" noValidate onSubmit={submit} onInput={clearFeedback}>
         {registering && <FormField name="name" label="Nama lengkap" icon="user" placeholder="Nama lengkapmu"
           autoComplete="name" maxLength={limits.name} error={errors.name} required />}
         <FormField name="email" type="email" label="Email" icon="mail" placeholder="nama@email.com"

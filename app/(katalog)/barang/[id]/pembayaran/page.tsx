@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
-import { rentalCheckout } from "@/lib/catalog/data";
+import { rentalCheckout } from "@/lib/catalog/content";
 import { getRental } from "@/lib/server/catalog";
 import { CatalogNotice } from "@/app/_components/catalog-notice";
 import { RentalCheckout } from "../../_components/rental-checkout";
