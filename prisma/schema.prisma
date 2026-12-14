@@ -17,11 +17,17 @@ enum RentalCategory {
   LIFESTYLE
 }
 
+enum UserRole {
+  USER
+  ADMIN
+}
+
 model User {
   id            String               @id @default(cuid())
   name          String
   email         String               @unique
   passwordHash  String
+  role          UserRole             @default(USER)
   listings      RentalItem[]
   reviews       RentalReview[]
   sessions      Session[]
@@ -53,9 +59,11 @@ model RentalItem {
   conversations RentalConversation[]
   createdAt     DateTime             @default(now()) @db.Timestamptz(3)
   updatedAt     DateTime             @updatedAt @db.Timestamptz(3)
+  deletedAt     DateTime?            @db.Timestamptz(3)
 
   @@index([category])
   @@index([ownerId])
+  @@index([deletedAt, createdAt])
 }
 
 model ProductPhoto {
