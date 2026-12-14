@@ -101,6 +101,11 @@ export function ProductDetail({ item, policies }: { item: RentalItem; policies: 
         <div className={styles.title}>
           <h1>{item.name}</h1>
           <p><Icon name="pin" size={17} /> {item.location}</p>
+          <div>
+            <Link className={styles.storeLink} href={`/toko/${item.store.id}`}>
+              <Icon name="bag" size={17} /> {item.store.name} <Icon name="arrow" size={15} />
+            </Link>
+          </div>
         </div>
 
         <DetailPanel tab="deskripsi" active={active}>

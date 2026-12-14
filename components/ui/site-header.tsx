@@ -26,7 +26,7 @@ export function SiteHeader({
       <div className="site-shell site-header__inner">
         <Brand />
         <div className="site-header__search">
-          <SearchField placeholder="Cari barang sewa" value={searchValue} maxLength={maximumSearchLength} onChange={onSearchChange} onSearch={onSearch} />
+          <SearchField placeholder="Cari toko atau barang" value={searchValue} maxLength={maximumSearchLength} onChange={onSearchChange} onSearch={onSearch} />
         </div>
         <div className="site-header__actions">
           <button className="basket-button" type="button" aria-label={`Keranjang, ${basketCount} barang`} onClick={onBasket}>

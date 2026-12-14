@@ -13,10 +13,12 @@ npm run db:seed
 npm run dev
 ```
 
-`db:seed` mengisi katalog contoh. Untuk menerima chat sebagai pemilik katalog, daftarkan akun, atur `SEED_OWNER_EMAIL` ke email akun itu, lalu jalankan seed lagi. Seed akan memindahkan barang contoh yang masih dimiliki akun katalog bawaan.
+`db:seed` mengisi katalog contoh dan **Toko A Rental Mobil (Demo)** dengan Brio, Avanza, serta Innova Zenix. Untuk menerima chat sebagai pemilik katalog umum, daftarkan akun, atur `SEED_OWNER_EMAIL` ke email akun itu, lalu jalankan seed lagi. Seed akan memindahkan barang katalog umum yang masih dimiliki akun katalog bawaan.
 
 | Fitur | Endpoint |
 | --- | --- |
+| Katalog toko dan pencarian berdasarkan toko atau barang | `GET /api/toko` dengan `q` dan `category` opsional |
+| Kelola toko rental sebagai admin | `GET /api/toko?scope=all`, `POST /api/toko`, `GET /api/toko/[id]`, `PATCH /api/toko/[id]` |
 | Daftar, filter, dan detail barang beserta ulasan | `GET /api/barang`, `GET /api/barang/[id]` |
 | Kelola barang | `POST /api/barang`, `PATCH /api/barang/[id]`, `DELETE /api/barang/[id]` |
 | Ketersediaan barang dan estimasi biaya | `GET /api/barang/[id]/ketersediaan` dengan `startDate`, `returnDate`, dan `service` |
@@ -32,6 +34,12 @@ Pesanan baru menahan jadwal selama 30 menit dan berstatus menunggu pembayaran. I
 Masuk sebelum membuat, mengubah, atau menghapus barang. API mengambil pemilik dari sesi saat barang dibuat. Pemilik bisa mengubah dan mengarsipkan barangnya sendiri. Akun dengan peran `ADMIN` bisa mengelola semua barang. Pendaftaran publik memberi peran `USER`.
 
 `GET /api/barang?scope=mine` menampilkan barang milik akun. `GET /api/barang?scope=all` memberi admin daftar semua barang, termasuk yang sudah diarsipkan. Keduanya mengembalikan `ownerId` dan `deletedAt` untuk kebutuhan panel pengelola.
+
+Setiap akun penyedia memiliki satu toko. Toko dibuat saat akun menambahkan barang pertamanya. Migrasi mengelompokkan barang lama ke toko pemiliknya. Respons barang menyertakan `store.id` dan `store.name`. Buka `/toko/<store.id>` dari detail barang untuk melihat semua barang aktif milik toko itu.
+
+### Panel admin
+
+Buka `/admin` dengan akun berperan `ADMIN`. Pengelola database bisa memberi peran tersebut pada kolom `role` di tabel `User` untuk akun yang ditunjuk. Untuk membuat toko lewat panel, masukkan email penyedia yang sudah terdaftar. Admin bisa menambah barang atas nama toko, mengubahnya, dan mengarsipkannya. Pembuatan barang memakai `POST /api/barang` dengan `storeId`, dan untuk membaca inventaris toko gunakan `GET /api/barang?scope=all&storeId=<id>`.
 
 Contoh JSON untuk `POST /api/barang`.
 

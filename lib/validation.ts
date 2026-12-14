@@ -26,6 +26,7 @@ export const registerSchema = loginSchema.extend({
 });
 
 export const itemIdSchema = z.string().regex(/^[a-z0-9-]{1,64}$/, "Barang tidak valid.");
+export const storeIdSchema = z.string().regex(/^[a-z0-9-]{1,64}$/, "Toko tidak valid.");
 const calendarDate = z.iso.date("Masukkan tanggal yang valid.").refine((value) => Number(value.slice(0, 4)) >= 1900, "Masukkan tahun yang valid.");
 
 const rentalSelectionFields = {
@@ -71,5 +72,9 @@ export function formStrings(form: HTMLFormElement) {
 }
 
 export function accountReturnPath(path: string | null) {
-  return path && (path === "/akun" || /^\/barang\/[a-z0-9-]+(?:\/pembayaran)?$/.test(path)) ? path : "/";
+  return path && (
+    path === "/akun" || path === "/admin" ||
+    /^\/admin\/toko\/[a-z0-9-]{1,64}$/.test(path) ||
+    /^\/barang\/[a-z0-9-]+(?:\/pembayaran)?$/.test(path)
+  ) ? path : "/";
 }

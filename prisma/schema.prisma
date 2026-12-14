@@ -28,6 +28,7 @@ model User {
   email         String               @unique
   passwordHash  String
   role          UserRole             @default(USER)
+  rentalStore   RentalStore?
   listings      RentalItem[]
   reviews       RentalReview[]
   sessions      Session[]
@@ -39,10 +40,27 @@ model User {
   updatedAt     DateTime             @updatedAt @db.Timestamptz(3)
 }
 
+model RentalStore {
+  id           String       @id @default(cuid())
+  ownerId      String       @unique
+  owner        User         @relation(fields: [ownerId], references: [id])
+  name         String
+  location     String?
+  description  String?
+  openingHours String?
+  items        RentalItem[]
+  createdAt    DateTime     @default(now()) @db.Timestamptz(3)
+  updatedAt    DateTime     @updatedAt @db.Timestamptz(3)
+
+  @@unique([id, ownerId])
+}
+
 model RentalItem {
   id            String               @id @default(cuid())
   ownerId       String
   owner         User                 @relation(fields: [ownerId], references: [id])
+  storeId       String
+  store         RentalStore          @relation(fields: [storeId, ownerId], references: [id, ownerId], onUpdate: Restrict)
   name          String
   category      RentalCategory
   image         String
@@ -64,6 +82,7 @@ model RentalItem {
   @@index([category])
   @@index([ownerId])
   @@index([deletedAt, createdAt])
+  @@index([storeId, deletedAt, createdAt])
 }
 
 model ProductPhoto {

@@ -1,6 +1,7 @@
 .page { max-width: 1050px; padding-block: clamp(26px, 4vw, 55px); min-height: 55vh; }
 .heading { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 13px; }
 .heading h1 { font-size: clamp(1.9rem, 4vw, 3rem); font-weight: 800; letter-spacing: -0.045em; }
+.actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
 .account { margin-bottom: 24px; font-weight: 750; }
 .account span { display: block; color: var(--text-secondary); font-weight: 500; overflow-wrap: anywhere; }
 .sections { display: grid; gap: 16px; }

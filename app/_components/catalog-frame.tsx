@@ -114,7 +114,7 @@ export function CatalogFrame({ children, helpTopics }: { children: ReactNode; he
     setBasket([]);
     setBasketError("");
     setDialog(null);
-    router.replace("/");
+    window.location.replace("/");
   }
 
   function showHelp(title: string) {

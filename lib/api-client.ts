@@ -7,6 +7,7 @@ export async function requestApi<T>(url: string, method = "GET", payload?: unkno
     method, cache: "no-store", signal,
     ...(method !== "GET" ? { headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload ?? {}) } : {}),
   });
+  if (response.status === 204) return undefined as T;
   const data = await response.json().catch(() => null);
   if (!response.ok || data === null) {
     throw new ClientApiError(data?.error ?? "Layanan sedang tidak tersedia. Coba lagi nanti.", response.status, data?.fields);

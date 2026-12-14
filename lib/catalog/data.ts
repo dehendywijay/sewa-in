@@ -53,7 +53,40 @@ const products = {
     description: "Konsol digital berukuran ringkas untuk sesi bermain di rumah. Tanyakan pilihan game kepada penyedia sebelum menyewa.",
     included: ["Konsol Xbox Series S", "Kontroler", "Kabel daya", "Kabel HDMI"], keywords: "rental konsol game",
   },
-} satisfies Record<string, Omit<RentalItem, "id">>;
+} satisfies Record<string, Omit<RentalItem, "id" | "store">>;
 
-export const rentals: readonly RentalItem[] = Object.entries(products).map(([id, item]) => ({ id, ...item }));
+export const rentals: readonly Omit<RentalItem, "store">[] = Object.entries(products).map(([id, item]) => ({ id, ...item }));
+
+const demoLocation = "Dago, Bandung, Jawa Barat";
+
+const demoCars = [
+  {
+    id: "demo-honda-brio", name: "Honda Brio", image: `${asset}demo-brio.webp`, price: 275_000,
+    description: "Contoh listing mobil kota otomatis untuk 5 penumpang. Ukurannya ringkas untuk perjalanan harian di Bandung.",
+    included: ["Honda Brio", "Kunci kendaraan"], keywords: "mobil city car hatchback matic 5 penumpang",
+  },
+  {
+    id: "demo-toyota-avanza", name: "Toyota Avanza", image: `${asset}demo-avanza.webp`, price: 375_000,
+    description: "Contoh listing MPV 7 kursi untuk perjalanan keluarga, kunjungan kerja, atau antar-jemput.",
+    included: ["Toyota Avanza", "Kunci kendaraan"], keywords: "mobil keluarga mpv 7 kursi",
+  },
+  {
+    id: "demo-toyota-innova", name: "Toyota Innova Zenix", image: `${asset}demo-innova.webp`, price: 550_000,
+    description: "Contoh listing MPV 7 kursi dengan kabin lapang untuk perjalanan keluarga dan kegiatan rombongan.",
+    included: ["Toyota Innova Zenix", "Kunci kendaraan"], keywords: "mobil keluarga mpv 7 kursi innova",
+  },
+];
+
+export const rentalCarDemo = {
+  profile: {
+    name: "Toko A Rental Mobil (Demo)",
+    location: demoLocation,
+    description: "Toko contoh untuk mencoba alur sewa mobil di Sewa-in. Armada dan tarif di halaman ini adalah data dummy.",
+    openingHours: "Setiap hari, 08.00–18.00 WIB",
+  },
+  items: demoCars.map((car) => ({ ...car, location: demoLocation, category: "Otomotif" as const })),
+} satisfies {
+  profile: { name: string; location: string; description: string; openingHours: string };
+  items: readonly Omit<RentalItem, "store">[];
+};
 

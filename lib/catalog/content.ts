@@ -1,22 +1,19 @@
-import type { CatalogBanner, HelpTopic, RentalCheckoutOptions, RentalItem, RentalPolicy } from "./types";
+import type { CatalogBanner, HelpTopic, RentalCheckoutOptions, RentalPolicy, RentalStoreListing } from "./types";
 
 const mainBanner: CatalogBanner = {
-  title: "Sewa barang jadi lebih mudah.",
-  description: "Dari konsol game sampai kendaraan, temukan barang sewaan untuk kebutuhanmu.",
+  title: "Temukan toko rental pilihanmu.",
+  description: "Cari toko atau barang sewaan, lalu lihat katalog dari penyedia yang kamu pilih.",
   image: "/sewa-in/hero.webp",
-  category: "Semua",
 };
 
-export function catalogHighlights(items: readonly RentalItem[]) {
-  const byCategory = Map.groupBy(items, ({ category }) => category);
-  const featuredItems = Array.from(byCategory.values(), ([item]) => item).slice(0, 3);
-  const categoryBanners: CatalogBanner[] = featuredItems.slice(0, 2).map(({ category, image }) => ({
-    title: `Jelajahi ${category}`,
-    description: "Lihat barang dan tarif sewa di kategori ini.",
-    category,
+export function catalogBanners(stores: readonly RentalStoreListing[]): CatalogBanner[] {
+  const storeBanners = stores.slice(0, 2).map(({ id, name, image, itemCount, location }) => ({
+    title: name,
+    description: location ? `${itemCount} barang sewaan di ${location}.` : `${itemCount} barang sewaan.`,
+    storeId: id,
     image,
   }));
-  return { featuredItems, banners: [mainBanner, ...categoryBanners] };
+  return [mainBanner, ...storeBanners];
 }
 
 export const defaultRentalPolicies: readonly RentalPolicy[] = [

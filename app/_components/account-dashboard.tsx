@@ -64,7 +64,13 @@ export function AccountDashboard() {
 
   return (
     <main id="konten" tabIndex={-1} className={`site-shell ${styles.page}`}>
-      <div className={styles.heading}><h1>Akun saya</h1>{user && <Button variant="outline" disabled={pending || basketPending} onClick={logout}>Keluar</Button>}</div>
+      <div className={styles.heading}>
+        <h1>Akun saya</h1>
+        {user && <div className={styles.actions}>
+          {user.role === "ADMIN" && <ButtonLink href="/admin" prefetch={false}>Panel admin</ButtonLink>}
+          <Button variant="outline" disabled={pending || basketPending} onClick={logout}>Keluar</Button>
+        </div>}
+      </div>
       {sessionPending ? <p role="status">Memeriksa sesi…</p> : sessionError ? (
         <><p role="alert" className={styles.error}>{sessionError}</p><Button variant="outline" onClick={retrySession}>Coba lagi</Button></>
       ) : !user ? <ButtonLink href="/login?next=/akun">Masuk untuk melihat akun</ButtonLink> : (

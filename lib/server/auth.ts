@@ -69,6 +69,12 @@ export async function requireUser() {
   return user;
 }
 
+export async function requireAdmin() {
+  const user = await requireUser();
+  if (user.role !== "ADMIN") throw new ApiError(403, "Akses admin diperlukan.");
+  return user;
+}
+
 export async function endSession() {
   const cookieStore = await cookies();
   const token = cookieStore.get(cookieName)?.value;

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { storeIdSchema } from "../validation";
 import { isLocalProductImage, productStorageImage } from "./images";
 import { categoryLabels } from "./types";
 
@@ -29,5 +30,7 @@ export const createProductSchema = z.strictObject({
 export const updateProductSchema = createProductSchema.partial()
   .refine((input) => Object.keys(input).length > 0, "Kirim minimal satu kolom untuk diperbarui.");
 
-export type ProductCreateInput = z.output<typeof createProductSchema>;
+export const createProductRequestSchema = createProductSchema.extend({ storeId: storeIdSchema.optional() });
+
+export type ProductCreateInput = z.output<typeof createProductRequestSchema>;
 export type ProductUpdateInput = z.output<typeof updateProductSchema>;

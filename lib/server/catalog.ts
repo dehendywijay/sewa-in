@@ -5,12 +5,14 @@ import { cache } from "react";
 import { Prisma } from "@/app/generated/prisma/client";
 import { catalogStorageOrigin, isLocalProductImage, productStorageImage } from "@/lib/catalog/images";
 import type { ProductCreateInput, ProductUpdateInput } from "@/lib/catalog/product-input";
-import { categoryLabels, type RentalItem } from "@/lib/catalog/types";
-import type { Account } from "@/lib/contracts";
+import { searchWords } from "@/lib/catalog/search";
+import { categoryLabels, type Category, type RentalItem, type RentalStoreListing } from "@/lib/catalog/types";
+import type { Account, ManagedRentalItem } from "@/lib/contracts";
 import { db } from "./db";
 import { ApiError } from "./http";
 
 const productDetails = {
+  store: { select: { id: true, name: true } },
   gallery: { orderBy: { position: "asc" } },
   reviews: { orderBy: { createdAt: "desc" }, take: 30, include: { author: { select: { name: true } } } },
 } satisfies Prisma.RentalItemInclude;
@@ -19,20 +21,65 @@ export function productDto(item: Prisma.RentalItemGetPayload<{ include: typeof p
   return {
     id: item.id, name: item.name, category: categoryLabels[item.category], image: item.image,
     location: item.location, price: item.price, description: item.description, included: item.included,
+    store: item.store,
     keywords: item.keywords ?? undefined,
     gallery: item.gallery.map(({ src, alt }) => ({ src, alt })),
     reviews: item.reviews.map(({ id, author, rating, comment }) => ({ id, author: author.name, rating, comment })),
   };
 }
 
-export async function listRentals() {
-  return (await db().rentalItem.findMany({ where: { deletedAt: null }, orderBy: [{ createdAt: "asc" }, { id: "asc" }], include: productDetails })).map(productDto);
+export async function listRentals(storeId?: string) {
+  return (await db().rentalItem.findMany({ where: { deletedAt: null, storeId }, orderBy: [{ createdAt: "asc" }, { id: "asc" }], include: productDetails })).map(productDto);
+}
+
+export async function listRentalStores(query = "", category: Category = "Semua"): Promise<RentalStoreListing[]> {
+  const words = searchWords(query);
+  const stores = await db().rentalStore.findMany({
+    where: { items: { some: { deletedAt: null } } },
+    orderBy: [{ name: "asc" }, { id: "asc" }],
+    select: {
+      id: true,
+      name: true,
+      location: true,
+      items: {
+        where: { deletedAt: null },
+        orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+        select: { name: true, category: true, image: true, location: true, keywords: true },
+      },
+    },
+  });
+
+  return stores.flatMap(({ items, ...store }) => {
+    const cover = items.find((item) => {
+      const label = categoryLabels[item.category];
+      if (category !== "Semua" && label !== category) return false;
+      const searchable = [store.name, store.location, item.name, label, item.location, item.keywords].join(" ").toLocaleLowerCase("id-ID");
+      return words.every((word) => searchable.includes(word));
+    });
+
+    return cover ? [{ ...store, image: cover.image, itemCount: items.length }] : [];
+  });
 }
 
 export const getRental = cache(async (id: string) => {
   const item = await db().rentalItem.findUnique({ where: { id, deletedAt: null }, include: productDetails });
   return item ? productDto(item) : null;
 });
+
+export const getRentalStore = cache(async (id: string) => db().rentalStore.findUnique({
+  where: { id },
+  select: {
+    name: true,
+    location: true,
+    description: true,
+    openingHours: true,
+    items: {
+      where: { deletedAt: null },
+      orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+      select: { id: true, name: true, image: true, location: true, price: true },
+    },
+  },
+}));
 
 export async function getBasket(userId: string) {
   const entries = await db().basketItem.findMany({ where: { userId, rentalItem: { deletedAt: null } }, orderBy: { createdAt: "asc" }, include: { rentalItem: { include: productDetails } } });
@@ -51,14 +98,14 @@ export async function lockActiveRental(tx: Prisma.TransactionClient, id: string)
   return item;
 }
 
-export async function listManagedRentals(user: Account, scope: "mine" | "all") {
+export async function listManagedRentals(user: Account, scope: "mine" | "all", storeId?: string): Promise<ManagedRentalItem[]> {
   if (scope === "all" && user.role !== "ADMIN") throw new ApiError(403, "Akses admin diperlukan.");
   const items = await db().rentalItem.findMany({
-    where: scope === "mine" ? { ownerId: user.id } : {},
+    where: { storeId, ...(scope === "mine" ? { ownerId: user.id } : {}) },
     orderBy: [{ createdAt: "desc" }, { id: "asc" }],
     include: productDetails,
   });
-  return items.map((item) => ({ ...productDto(item), ownerId: item.ownerId, deletedAt: item.deletedAt }));
+  return items.map((item) => ({ ...productDto(item), ownerId: item.ownerId, deletedAt: item.deletedAt?.toISOString() ?? null }));
 }
 
 async function verifyProductImages({ image, gallery }: ProductUpdateInput) {
@@ -86,12 +133,23 @@ function handleMissingItem(error: unknown): never {
   throw error;
 }
 
-export async function createProduct(ownerId: string, input: ProductCreateInput) {
+export async function createProduct(user: Account, input: ProductCreateInput) {
+  const { storeId, gallery, ...fields } = input;
+  if (storeId && user.role !== "ADMIN") throw new ApiError(403, "Akses admin diperlukan untuk memilih toko.");
   await verifyProductImages(input);
-  const { gallery, ...fields } = input;
-  const item = await db().rentalItem.create({
-    data: { ...fields, ownerId, gallery: { create: gallery?.map((photo, position) => ({ ...photo, position })) } },
-    include: productDetails,
+  const item = await db().$transaction(async (tx) => {
+    if (!storeId) {
+      await tx.rentalStore.createMany({ data: [{ ownerId: user.id, name: `Toko ${user.name}` }], skipDuplicates: true });
+    }
+    const store = await tx.rentalStore.findUnique({
+      where: storeId ? { id: storeId } : { ownerId: user.id },
+      select: { id: true, ownerId: true },
+    });
+    if (!store) throw new ApiError(404, "Toko tidak ditemukan.");
+    return tx.rentalItem.create({
+      data: { ...fields, ownerId: store.ownerId, storeId: store.id, gallery: { create: gallery?.map((photo, position) => ({ ...photo, position })) } },
+      include: productDetails,
+    });
   });
   return productDto(item);
 }

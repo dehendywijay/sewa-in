@@ -1,0 +1,11 @@
+.location {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--text-secondary);
+  font-size: 0.81rem;
+}
+
+.location svg { flex: none; }
+.price { margin-top: 4px; font-size: 1rem; font-weight: 800; }
+.price small { color: var(--text-secondary); font-size: 0.76rem; font-weight: 500; }
