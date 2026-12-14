@@ -6,6 +6,7 @@ import { Icon } from "@/components/ui/icon";
 import { MediaCard } from "@/components/ui/media-card";
 import { SectionPanel } from "@/components/ui/section-panel";
 import { categories, type CatalogBanner, type PopularSearch, type RentalItem } from "@/lib/catalog/types";
+import { filterRentals } from "@/lib/catalog/search";
 import { useCatalog } from "./catalog-frame";
 import { Hero } from "./hero";
 import { RentalCarousel } from "./rental-carousel";
@@ -18,11 +19,7 @@ export function Home({ rentals, banners, popularSearches }: {
 }) {
   const { query, category, setCategory, showCatalog, clearSearch } = useCatalog();
 
-  const searchTerms = query.toLocaleLowerCase("id-ID").split(/\s+/).filter(Boolean);
-  const items = rentals.filter((item) => {
-    const searchable = `${item.name} ${item.category} ${item.location} ${item.keywords ?? ""}`.toLocaleLowerCase("id-ID");
-    return (category === "Semua" || item.category === category) && searchTerms.every((word) => searchable.includes(word));
-  });
+  const items = filterRentals(rentals, query, category);
 
   return (
     <main id="konten" tabIndex={-1}>

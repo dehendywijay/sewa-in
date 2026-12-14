@@ -8,11 +8,13 @@ export function SearchField({
   onChange,
   placeholder,
   value,
+  maxLength,
 }: {
   onSearch: (value: string) => void;
   onChange: (value: string) => void;
   placeholder: string;
   value: string;
+  maxLength?: number;
 }) {
   const id = useId();
 
@@ -23,7 +25,7 @@ export function SearchField({
     }}>
       <label className="sr-only" htmlFor={id}>{placeholder}</label>
       <button type="submit" aria-label="Cari"><Icon name="search" /></button>
-      <input id={id} type="search" value={value} onChange={(event) => onChange(event.target.value)} placeholder={placeholder} />
+      <input id={id} type="search" value={value} maxLength={maxLength} onChange={(event) => onChange(event.target.value)} placeholder={placeholder} />
     </form>
   );
 }
