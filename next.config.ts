@@ -1,4 +1,7 @@
 import type { NextConfig } from "next";
+import { catalogStorageOrigin, publicStoragePath } from "./lib/catalog/images";
+
+const storageOrigin = catalogStorageOrigin(process.env.DATABASE_URL);
 
 const nextConfig: NextConfig = {
   /* config options here */
@@ -8,6 +11,10 @@ const nextConfig: NextConfig = {
   },
   cacheComponents: true,
   partialPrefetching: true,
+  images: {
+    remotePatterns: storageOrigin ? [new URL(`${publicStoragePath}**`, storageOrigin)] : [],
+    maximumRedirects: 0,
+  },
   turbopack: {
     rules: {
       "*.css": {

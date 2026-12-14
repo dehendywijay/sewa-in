@@ -1,5 +1,55 @@
 This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
 
+## Menjalankan API Sewa-in
+
+Isi `.env` berdasarkan `.env.example`. Gunakan URL Supabase untuk `DATABASE_URL` dan URL Session pooler port 5432 atau Direct connection untuk `DIRECT_URL`. Jika kata sandi memuat karakter khusus, enkode bagian kata sandinya saja. Buat `RENTAL_DATA_KEY` dengan perintah di `.env.example` dan simpan kunci yang sama selama data penyewa masih digunakan.
+
+Sertifikat CA resmi Supabase tersedia di `prisma/supabase-ca.crt`. Untuk verifikasi TLS, gunakan `sslmode=verify-full&sslrootcert=prisma%2Fsupabase-ca.crt` pada URL aplikasi. Pada URL migrasi, gunakan `sslmode=require&sslaccept=strict&sslcert=supabase-ca.crt` dengan jalur CA relatif ke folder skema Prisma.
+
+```bash
+npm ci
+npm run db:migrate
+npm run db:seed
+npm run dev
+```
+
+`db:seed` mengisi katalog contoh. Untuk menerima chat sebagai pemilik katalog, daftarkan akun, atur `SEED_OWNER_EMAIL` ke email akun itu, lalu jalankan seed lagi. Seed akan memindahkan barang contoh yang masih dimiliki akun katalog bawaan.
+
+| Fitur | Endpoint |
+| --- | --- |
+| Daftar, filter, dan detail barang beserta ulasan | `GET /api/barang`, `GET /api/barang/[id]` |
+| Kelola barang | `POST /api/barang`, `PATCH /api/barang/[id]`, `DELETE /api/barang/[id]` |
+| Ketersediaan barang dan estimasi biaya | `GET /api/barang/[id]/ketersediaan` dengan `startDate`, `returnDate`, dan `service` |
+| Daftar, masuk, sesi, dan keluar | `POST /api/auth/register`, `POST /api/auth/login`, `GET /api/auth/session`, `POST /api/auth/logout` |
+| Keranjang akun | `GET`, `POST`, `DELETE /api/keranjang` |
+| Pesanan akun dan pembatalan | `GET`, `POST /api/pemesanan`, `PATCH /api/pemesanan/[id]` |
+| Percakapan barang dan pesan | `GET`, `POST /api/chat`, `GET /api/chat/[id]` |
+
+Pesanan baru menahan jadwal selama 30 menit dan berstatus menunggu pembayaran. Integrasi penyedia pembayaran adalah tahap terpisah.
+
+### CRUD barang
+
+Masuk sebelum membuat, mengubah, atau menghapus barang. API mengambil pemilik dari sesi saat barang dibuat. Pemilik bisa mengubah dan mengarsipkan barangnya sendiri. Akun dengan peran `ADMIN` bisa mengelola semua barang. Pendaftaran publik memberi peran `USER`.
+
+`GET /api/barang?scope=mine` menampilkan barang milik akun. `GET /api/barang?scope=all` memberi admin daftar semua barang, termasuk yang sudah diarsipkan. Keduanya mengembalikan `ownerId` dan `deletedAt` untuk kebutuhan panel pengelola.
+
+Contoh JSON untuk `POST /api/barang`.
+
+```json
+{
+  "name": "Kamera Mirrorless",
+  "category": "Elektronik",
+  "location": "Cimahi, Jawa Barat",
+  "price": 125000,
+  "description": "Kamera sewaan dengan lensa zoom dan tas pelindung.",
+  "image": "/sewa-in/camera.webp",
+  "included": ["Kamera", "Lensa", "Tas"],
+  "gallery": [{ "src": "/sewa-in/kamera-belakang.webp", "alt": "Tampak belakang kamera" }]
+}
+```
+
+`price` adalah tarif per hari dalam rupiah. `image` dan `gallery` menerima aset katalog atau URL dari bucket publik proyek Supabase yang dikonfigurasi. Kirim kolom yang ingin diubah melalui `PATCH`. Jika `gallery` disertakan, daftar foto lama digantikan dengan daftar baru. `DELETE` mengembalikan `204` dan menyimpan riwayat sewa serta percakapan.
+
 ## Getting Started
 
 First, run the development server:
