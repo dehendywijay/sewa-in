@@ -1,5 +1,6 @@
 import { connection } from "next/server";
 import { z } from "zod";
+import { RentalOrderStatus } from "@/app/generated/prisma/enums";
 import { createOrderSchema, storeIdSchema } from "@/lib/validation";
 import { requireUser } from "@/lib/server/auth";
 import { ApiError, api, body, json } from "@/lib/server/http";
@@ -15,7 +16,9 @@ export async function GET(request: Request) {
     if (scope === "all" && user.role !== "ADMIN") throw new ApiError(403, "Akses admin diperlukan.");
     const page = z.coerce.number().int().min(1).max(21_474_837).parse(query.get("page") ?? "1");
     const storeId = storeIdSchema.optional().parse(query.get("storeId") ?? undefined);
-    return json(await listManagedOrders(page, { ownerId: scope === "store" ? user.id : undefined, storeId }));
+    const search = z.string().trim().max(100).parse(query.get("q") ?? "");
+    const status = z.enum(RentalOrderStatus).optional().parse(query.get("status") ?? undefined);
+    return json(await listManagedOrders(page, { ownerId: scope === "store" ? user.id : undefined, storeId, query: search, status }));
   });
 }
 
