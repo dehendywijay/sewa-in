@@ -1,9 +1,10 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
 import { Modal } from "@/components/ui/modal";
+import { OrderDetails } from "@/components/ui/order-details";
 import { SectionPanel } from "@/components/ui/section-panel";
 import { apiMessage, requestApi } from "@/lib/api-client";
 import type { Conversation, Order } from "@/lib/contracts";
@@ -14,13 +15,22 @@ import styles from "./account-dashboard.module.css";
 
 export function AccountDashboard() {
   const { user, hasRentalStore, sessionPending, sessionError, retrySession, basketPending, signOut } = useCatalog();
-  const [orders, setOrders] = useState<Order[] | null>(null);
+  const [orderFeed, setOrderFeed] = useState<{ userId: string; orders: Order[] } | null>(null);
+  const [detailId, setDetailId] = useState<string | null>(null);
   const [conversations, setConversations] = useState<Conversation[] | null>(null);
   const [chat, setChat] = useState<Conversation | null>(null);
   const [cancel, setCancel] = useState<Order | null>(null);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
   const userId = user?.id;
+  const orders = orderFeed && orderFeed.userId === userId ? orderFeed.orders : null;
+  const detail = detailId ? orders?.find(({ id }) => id === detailId) : undefined;
+
+  const updateOrder = useCallback((order: Order) => {
+    setOrderFeed((current) => current && current.userId === userId
+      ? { ...current, orders: current.orders.map((item) => item.id === order.id ? order : item) }
+      : current);
+  }, [userId]);
 
   useEffect(() => {
     if (!userId) return;
@@ -32,15 +42,13 @@ export function AccountDashboard() {
       void requestApi<{ orders: Order[] }>("/api/pemesanan", "GET", undefined, controller.signal)
         .then(async ({ orders: loaded }) => {
           if (controller.signal.aborted) return;
-          setOrders(loaded);
+          setOrderFeed({ userId, orders: loaded });
           const returned = fromPayment && loaded.find(({ id }) => id === returnedId);
           if (!returned || returned.status !== "PENDING_PAYMENT" || !returned.hasPaymentSession) return;
           const { order } = await requestApi<{ order: Order }>(
             `/api/pemesanan/${returned.id}/pembayaran`, "PATCH", undefined, controller.signal,
           );
-          if (!controller.signal.aborted) {
-            setOrders((current) => current?.map((entry) => entry.id === order.id ? order : entry) ?? null);
-          }
+          if (!controller.signal.aborted) updateOrder(order);
         }).catch(handleError);
       void requestApi<{ conversations: Conversation[] }>("/api/chat", "GET", undefined, controller.signal)
         .then(({ conversations }) => { if (!controller.signal.aborted) setConversations(conversations); })
@@ -49,11 +57,7 @@ export function AccountDashboard() {
     load(true);
     const timer = window.setInterval(() => load(), 30_000);
     return () => { controller.abort(); window.clearInterval(timer); };
-  }, [userId]);
-
-  function updateOrder(order: Order) {
-    setOrders((current) => current?.map((item) => item.id === order.id ? order : item) ?? null);
-  }
+  }, [userId, updateOrder]);
 
   async function cancelOrder() {
     if (!cancel || pending) return;
@@ -95,7 +99,7 @@ export function AccountDashboard() {
             <SectionPanel id="pesanan" title="Pesanan">
               {orders?.length ? <ul className={styles.orderList}>{orders.map((order) => (
                 <li key={order.id}>
-                  <AccountOrderCard order={order} onUpdate={updateOrder} onCancel={setCancel} />
+                  <AccountOrderCard order={order} onUpdate={updateOrder} onCancel={setCancel} onDetails={setDetailId} />
                 </li>
               ))}</ul> : orders ? (
                 <div className={styles.emptyOrders}>
@@ -116,6 +120,7 @@ export function AccountDashboard() {
           </div>
         </>
       )}
+      {detail && <OrderDetails order={detail} onClose={() => setDetailId(null)} />}
       {chat && <Modal title={`Chat ${chat.participant}`} onClose={() => setChat(null)}><ChatThread conversationId={chat.id} /></Modal>}
       {cancel && <Modal title="Batalkan pesanan?" onClose={() => setCancel(null)}>
         <p className={styles.cancelText}>Jadwal sewa {cancel.item.name} akan dibuka kembali.</p>

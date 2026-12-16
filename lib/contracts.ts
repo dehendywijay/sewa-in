@@ -18,13 +18,9 @@ export type RentalQuote = {
 export type OrderStatus = "PENDING_PAYMENT" | "PAID" | "IN_RENTAL" | "COMPLETED" | "CANCELLED" | "EXPIRED" | "PAYMENT_FAILED" | "PAYMENT_REVIEW";
 export type Order = {
   id: string; item: Pick<RentalItem, "id" | "name" | "image">; status: OrderStatus;
+  store: RentalStoreSummary;
   startDate: string; returnDate: string; total: number; expiresAt: string;
   canCancel: boolean; canPay: boolean; hasPaymentSession: boolean;
-};
-export type ManagedOrder = Order & {
-  renter: { name: string };
-  store: RentalStoreSummary;
-  unitNumber: number;
   createdAt: string;
   paidAt: string | null;
   service: string;
@@ -33,6 +29,10 @@ export type ManagedOrder = Order & {
   tax: number;
   handedOverAt: string | null;
   returnedAt: string | null;
+};
+export type ManagedOrder = Order & {
+  renter: { name: string };
+  unitNumber: number;
 };
 export type OrderOverview = { total: number; ready: number; rented: number; review: number };
 export type Conversation = { id: string; item: { id: string; name: string }; participant: string; updatedAt: string };

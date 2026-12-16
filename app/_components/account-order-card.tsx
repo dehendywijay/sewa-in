@@ -11,10 +11,11 @@ import styles from "./account-order-card.module.css";
 const day = new Intl.DateTimeFormat("id-ID", { dateStyle: "medium", timeZone: "UTC" });
 const expiry = new Intl.DateTimeFormat("id-ID", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Jakarta" });
 
-export function AccountOrderCard({ order, onUpdate, onCancel }: {
+export function AccountOrderCard({ order, onUpdate, onCancel, onDetails }: {
   order: Order;
   onUpdate: (order: Order) => void;
   onCancel: (order: Order) => void;
+  onDetails: (id: string) => void;
 }) {
   const id = `pesanan-${order.id}`;
 
@@ -42,17 +43,16 @@ export function AccountOrderCard({ order, onUpdate, onCancel }: {
         </div>
       </dl>
 
-      {order.status === "PENDING_PAYMENT" && (
-        <footer className={styles.footer}>
-          {order.canCancel && (
-            <p className={styles.reservation}><Icon name="info" size={17} /> <span>Jadwal ditahan hingga <time dateTime={order.expiresAt}>{expiry.format(new Date(order.expiresAt))} WIB</time>.</span></p>
-          )}
-          <div className={styles.actions}>
-            <OrderPaymentActions order={order} onUpdate={onUpdate} />
-            {order.canCancel && <Button variant="outline" onClick={() => onCancel(order)}>Batalkan</Button>}
-          </div>
-        </footer>
-      )}
+      <footer className={styles.footer}>
+        {order.canCancel && (
+          <p className={styles.reservation}><Icon name="info" size={17} /> <span>Jadwal ditahan hingga <time dateTime={order.expiresAt}>{expiry.format(new Date(order.expiresAt))} WIB</time>.</span></p>
+        )}
+        <div className={styles.actions}>
+          {order.status === "PENDING_PAYMENT" && <OrderPaymentActions order={order} onUpdate={onUpdate} />}
+          <Button variant="outline" onClick={() => onDetails(order.id)}>Detail Pesanan</Button>
+          {order.canCancel && <Button variant="outline" onClick={() => onCancel(order)}>Batalkan</Button>}
+        </div>
+      </footer>
     </article>
   );
 }

@@ -12,10 +12,12 @@ import { canStartPayment, midtransDeadline, midtransSandboxReady } from "./midtr
 import { reconcileOverduePayments } from "./payments";
 import { availableUnitsWhere, lockRentalListing, overlappingReservedOrders } from "./stock";
 
-const orderItem = { rentalItem: { select: { id: true, name: true, image: true } } } as const;
+const orderItem = {
+  rentalItem: { select: { id: true, name: true, image: true, store: { select: { id: true, name: true } } } },
+} as const;
 const managedOrder = {
+  ...orderItem,
   user: { select: { name: true } },
-  rentalItem: { select: { ...orderItem.rentalItem.select, store: { select: { id: true, name: true } } } },
   rentalUnit: { select: { number: true } },
 } as const;
 const holdMinutes = 30;
@@ -35,8 +37,12 @@ function orderDto(row: Prisma.RentalOrderGetPayload<{ include: typeof orderItem 
   const status = row.status === "PENDING_PAYMENT" && !hasPaymentSession && row.expiresAt <= now ? "EXPIRED" : row.status;
   return {
     id: row.id, item: { id: row.rentalItem.id, name: row.rentalItem.name, image: row.rentalItem.image }, total: row.total, status,
+    store: row.rentalItem.store,
     startDate: row.startDate.toISOString().slice(0, 10), returnDate: row.returnDate.toISOString().slice(0, 10),
     expiresAt: row.expiresAt.toISOString(),
+    createdAt: row.createdAt.toISOString(), paidAt: row.paidAt?.toISOString() ?? null,
+    service: row.service, dailyPrice: row.dailyPrice, serviceFee: row.serviceFee, tax: row.tax,
+    handedOverAt: row.handedOverAt?.toISOString() ?? null, returnedAt: row.returnedAt?.toISOString() ?? null,
     hasPaymentSession,
     canCancel: status === "PENDING_PAYMENT" && !hasPaymentSession,
     canPay: status === "PENDING_PAYMENT" && midtransSandboxReady()
@@ -55,12 +61,7 @@ export async function getOrder(userId: string, id: string) {
 }
 
 function managedOrderDto(row: Prisma.RentalOrderGetPayload<{ include: typeof managedOrder }>): ManagedOrder {
-  return {
-    ...orderDto(row), renter: row.user, store: row.rentalItem.store, unitNumber: row.rentalUnit.number,
-    createdAt: row.createdAt.toISOString(), paidAt: row.paidAt?.toISOString() ?? null,
-    service: row.service, dailyPrice: row.dailyPrice, serviceFee: row.serviceFee, tax: row.tax,
-    handedOverAt: row.handedOverAt?.toISOString() ?? null, returnedAt: row.returnedAt?.toISOString() ?? null,
-  };
+  return { ...orderDto(row), renter: row.user, unitNumber: row.rentalUnit.number };
 }
 
 export async function listManagedOrders(page: number, { ownerId, storeId, query, status }: {

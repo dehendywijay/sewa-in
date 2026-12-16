@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { FormField, FormSelect } from "@/components/ui/form-field";
 import { Icon } from "@/components/ui/icon";
 import { Modal } from "@/components/ui/modal";
+import { OrderDetails } from "@/components/ui/order-details";
 import { apiMessage, requestApi } from "@/lib/api-client";
 import { rupiah } from "@/lib/catalog/format";
 import type { ManagedOrder, OrderOverview } from "@/lib/contracts";
@@ -14,7 +15,6 @@ import { orderStatusLabels } from "@/lib/order-status";
 import styles from "@/app/admin/admin.module.css";
 import dashboard from "@/app/admin/admin-dashboard.module.css";
 import { AdminMetrics } from "@/app/admin/_components/admin-metrics";
-import { AdminOrderDetails } from "@/app/admin/_components/admin-order-details";
 import { ManagementRequestState, useManagementResource } from "./management-resource";
 
 const day = new Intl.DateTimeFormat("id-ID", { dateStyle: "medium", timeZone: "UTC" });
@@ -194,7 +194,7 @@ export function ManagedOrders({ scope, storeId }: { scope: "all" | "store"; stor
           </>
         ) : <ManagementRequestState loading="Memuat pesanan…" error={loadError} onRetry={retry} />}
       </div>
-      {detail && <AdminOrderDetails order={detail} onClose={() => setDetail(null)} />}
+      {detail && <OrderDetails order={detail} onClose={() => setDetail(null)} />}
       {action && <Modal title={action.target.label} onClose={() => { if (!pending) setAction(null); }}>
         <p className={styles.confirmText}>
           Ubah status pesanan {action.order.item.name} (Unit {action.order.unitNumber}) menjadi <strong>{orderStatusLabels[action.target.status]}</strong>?
