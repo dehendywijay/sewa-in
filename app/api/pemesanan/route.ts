@@ -1,13 +1,22 @@
-import { createOrderSchema } from "@/lib/validation";
+import { connection } from "next/server";
+import { z } from "zod";
+import { createOrderSchema, storeIdSchema } from "@/lib/validation";
 import { requireUser } from "@/lib/server/auth";
-import { api, body, json } from "@/lib/server/http";
-import { createOrder, listOrders } from "@/lib/server/orders";
+import { ApiError, api, body, json } from "@/lib/server/http";
+import { createOrder, listManagedOrders, listOrders } from "@/lib/server/orders";
 
-export async function GET() {
+export async function GET(request: Request) {
   await connection();
-  return api(async () =>
-    json({ orders: await listOrders((await requireUser()).id) }),
-  );
+  return api(async () => {
+    const query = new URL(request.url).searchParams;
+    const scope = z.enum(["mine", "all", "store"]).parse(query.get("scope") ?? "mine");
+    const user = await requireUser();
+    if (scope === "mine") return json({ orders: await listOrders(user.id) });
+    if (scope === "all" && user.role !== "ADMIN") throw new ApiError(403, "Akses admin diperlukan.");
+    const page = z.coerce.number().int().min(1).max(21_474_837).parse(query.get("page") ?? "1");
+    const storeId = storeIdSchema.optional().parse(query.get("storeId") ?? undefined);
+    return json(await listManagedOrders(page, { ownerId: scope === "store" ? user.id : undefined, storeId }));
+  });
 }
 
 export function POST(request: Request) {
@@ -18,4 +27,3 @@ export function POST(request: Request) {
     return json({ order }, created ? 201 : 200);
   });
 }
-import { connection } from "next/server";

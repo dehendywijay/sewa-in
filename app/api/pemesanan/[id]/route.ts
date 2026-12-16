@@ -1,26 +1,24 @@
+import { z } from "zod";
+import { rentalHandoverStatuses } from "@/lib/order-status";
 import { requireUser } from "@/lib/server/auth";
-import { db } from "@/lib/server/db";
-import { ApiError, api, body, json } from "@/lib/server/http";
+import { api, body, json } from "@/lib/server/http";
+import { cancelOrder, handoverOrder } from "@/lib/server/orders";
 import { itemIdSchema } from "@/lib/validation";
+
+const orderAction = z.strictObject({ status: z.enum(rentalHandoverStatuses).optional() });
 
 export function PATCH(
   request: Request,
   { params }: RouteContext<"/api/pemesanan/[id]">,
 ) {
   return api(async () => {
-    await body(request);
+    const { status } = orderAction.parse(await body(request));
+    const id = itemIdSchema.parse((await params).id);
     const user = await requireUser();
-    const { id } = await params;
-    const order = await db().rentalOrder.updateMany({
-      where: {
-        id: itemIdSchema.parse(id),
-        userId: user.id,
-        status: "PENDING_PAYMENT",
-        expiresAt: { gt: new Date() },
-      },
-      data: { status: "CANCELLED" },
-    });
-    if (!order.count) throw new ApiError(404, "Pesanan aktif tidak ditemukan.");
-    return json({ status: "CANCELLED" });
+    if (status) {
+      return json({ order: await handoverOrder(user, id, status) });
+    }
+    const order = await cancelOrder(user.id, id);
+    return json({ status: order.status, order });
   });
 }
