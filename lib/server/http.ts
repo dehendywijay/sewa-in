@@ -15,8 +15,10 @@ export async function api(handler: () => Promise<Response>) {
   catch (error) {
     if (error instanceof ApiError) return json({ error: error.message, fields: error.fields }, error.status);
     if (error instanceof z.ZodError) return json({ error: "Periksa isianmu.", fields: fieldErrors(error) }, 422);
-    const code = error instanceof Error && "code" in error && typeof error.code === "string" && /^P\d{4}$/.test(error.code) ? error.code : "";
-    console.error("Sewa-in API request failed", error instanceof Error ? error.name : "UnknownError", code);
+    const code = error instanceof Error && "code" in error && typeof error.code === "string"
+      && /^(?:P\d{4}|ENOENT|ENOTDIR|EACCES)$/.test(error.code) ? ` (${error.code})` : "";
+    const name = error instanceof Error ? error.name : "UnknownError";
+    console.error(`Sewa-in API request failed: ${name}${code}`);
     return json({ error: "Layanan sedang tidak tersedia. Coba lagi nanti." }, 503);
   }
 }
