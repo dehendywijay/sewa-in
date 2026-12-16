@@ -12,6 +12,7 @@ export function rentalDays(start: string, end: string) {
 const email = z.string().trim().toLowerCase().max(limits.email, "Email terlalu panjang.").pipe(z.email("Masukkan alamat email yang valid."));
 const hasLetter = new RegExp("\\p{L}", "u");
 const controlCharacter = new RegExp("[\\p{Cc}\\p{Cf}]", "u");
+const placeName = new RegExp("^\\p{L}[\\p{L}\\p{M}]*(?:(?: +|['’\\-])\\p{L}[\\p{L}\\p{M}]*)*$", "u");
 const name = z.string().trim().min(2, "Isi nama lengkap minimal 2 karakter.").max(limits.name, "Nama terlalu panjang.")
   .refine((value) => hasLetter.test(value) && !controlCharacter.test(value), "Masukkan nama yang valid.");
 const password = z.string().min(1, "Masukkan kata sandimu.").max(limits.passwordMax, "Kata sandi terlalu panjang.");
@@ -58,7 +59,8 @@ export const rentalFormSchema = z.strictObject({
   name,
   identity: z.string().regex(/^\d{16}$/, "Isi nomor KTP dengan 16 digit."),
   gender: z.enum(rentalCheckout.genders.map(({ value }) => value), "Pilih jenis kelamin."),
-  birthplace: z.string().trim().min(2, "Isi tempat lahir.").max(limits.name, "Tempat lahir terlalu panjang."),
+  birthplace: z.string().trim().min(2, "Isi tempat lahir.").max(limits.name, "Tempat lahir terlalu panjang.")
+    .regex(placeName, "Gunakan huruf untuk tempat lahir. Angka tidak diperbolehkan."),
   birthdate: calendarDate.refine((value) => value <= todayInJakarta(), "Tanggal lahir harus hari ini atau sebelumnya."),
   phone: z.string().regex(/^[0-9]{8,15}$/, "Nomor telepon harus berisi 8–15 angka."),
   email: z.union([z.literal(""), email]),

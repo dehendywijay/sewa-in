@@ -21,6 +21,8 @@ const icons = {
   chat: <path d="M20 4H4a1 1 0 0 0-1 1v15l5-4h12a1 1 0 0 0 1-1V5a1 1 0 0 0-1-1Z"/>,
   calendar: <><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 10h18"/></>,
   card: <><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18M7 15h3"/></>,
+  bank: <><path d="m3 9 9-5 9 5H3Zm1 11h16M7 12v5m5-5v5m5-5v5"/></>,
+  qr: <><rect x="3" y="3" width="6" height="6" rx="1"/><rect x="15" y="3" width="6" height="6" rx="1"/><rect x="3" y="15" width="6" height="6" rx="1"/><path d="M15 15h3v3h3m-6 0v3h3m3-6v1m0 5h-1"/></>,
   phone: <path d="M7.5 3H4a1 1 0 0 0-1 1c0 9.4 7.6 17 17 17a1 1 0 0 0 1-1v-3.5l-5-2-1.5 2a13 13 0 0 1-7-7l2-1.5L7.5 3Z"/>,
   instagram: <><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><path d="M17.5 6.5h.01"/></>,
   facebook: <path d="M14 21v-8h3l.5-4H14V7c0-1 .5-2 2-2h2V2h-3a5 5 0 0 0-5 5v2H7v4h3v8"/>,

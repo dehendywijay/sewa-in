@@ -1,6 +1,7 @@
 import "server-only";
 import { createHash, timingSafeEqual } from "node:crypto";
 import { z } from "zod";
+import type { PaymentMethod } from "@/lib/payment-methods";
 import { ApiError } from "./http";
 
 const snapOrigin = "https://app.sandbox.midtrans.com";
@@ -46,7 +47,7 @@ export function midtransDeadline(expiresAt: Date) {
   return new Date(expiresAt.getTime() - deadlineBufferMs);
 }
 
-export async function createMidtransCheckout(order: { id: string; total: number; expiresAt: Date }, finishUrl: string) {
+export async function createMidtransCheckout(order: { id: string; total: number; expiresAt: Date }, finishUrl: string, method?: PaymentMethod) {
   const now = new Date();
   if (!canStartPayment(order.expiresAt, now)) throw new ApiError(409, "Waktu untuk memulai pembayaran sudah habis.");
 
@@ -55,6 +56,7 @@ export async function createMidtransCheckout(order: { id: string; total: number;
   const duration = Math.floor((midtransDeadline(order.expiresAt).getTime() - now.getTime()) / 60_000);
   const { response, data } = await midtransRequest(`${snapOrigin}/snap/v1/transactions`, {
     transaction_details: { order_id: midtransOrderId(order.id), gross_amount: order.total },
+    ...(method && { enabled_payments: [method] }),
     expiry: { start_time: startTime, unit: "minute", duration },
     page_expiry: { unit: "minute", duration },
     callbacks: { finish: finishUrl, error: finishUrl },

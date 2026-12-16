@@ -44,8 +44,11 @@
 
 .formColumns {
   display: grid;
+  min-inline-size: 0;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 24px clamp(32px, 6vw, 84px);
+  padding: 0;
+  border: 0;
 }
 
 .fields { display: grid; min-width: 0; align-content: start; gap: 14px; }
@@ -66,6 +69,7 @@
 .formActions :global(.button) { min-width: 110px; }
 
 .summaryGrid { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); align-items: start; gap: 20px; }
+.summaryColumn { display: grid; gap: 16px; }
 .item { display: flex; align-items: center; gap: 12px; margin-bottom: 20px; }
 
 .itemIcon {
@@ -120,10 +124,9 @@
 
 .total dd { font-size: 1.15rem; font-weight: 800; }
 .payButton { width: 100%; min-height: 45px; margin-top: 19px; }
-.paymentPreview { display: grid; gap: 10px; }
-.paymentPreview strong { font-size: 1.3rem; }
-.paymentPreview :global(.button) { justify-self: start; }
-.previewText { margin-bottom: 5px; color: var(--text-secondary); }
+.gatewayNote { display: flex; align-items: center; justify-content: center; gap: 6px; margin-top: 10px; color: var(--text-secondary); font-size: 0.79rem; }
+.gatewayNote svg { flex: none; }
+.viewOrder { margin-top: 10px; }
 .submitError { margin-top: 8px; color: #b42318; font-size: 0.86rem; }
 
 @media (max-width: 900px) {

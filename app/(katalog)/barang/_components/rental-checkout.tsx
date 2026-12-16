@@ -3,19 +3,18 @@
 import Link from "next/link";
 import { useCallback, useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { useCatalog } from "@/app/_components/catalog-frame";
-import { OrderPaymentActions } from "@/app/_components/order-payment-actions";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { CalendarDateField } from "@/components/ui/calendar-date-field";
 import { FormField, FormSelect, FormTextarea } from "@/components/ui/form-field";
 import { Icon } from "@/components/ui/icon";
-import { Modal } from "@/components/ui/modal";
+import { PaymentMethodPicker } from "@/components/ui/payment-method-picker";
 import { SectionPanel } from "@/components/ui/section-panel";
 import { addCalendarDays, lastCalendarDate } from "@/lib/calendar-dates";
 import { rupiah } from "@/lib/catalog/format";
 import type { RentalCheckoutOptions, RentalItem } from "@/lib/catalog/types";
 import { apiMessage, ClientApiError, requestApi } from "@/lib/api-client";
 import type { Order, RentalQuote } from "@/lib/contracts";
-import { orderStatusLabels } from "@/lib/order-status";
+import type { PaymentMethod } from "@/lib/payment-methods";
 import { fieldErrors, formStrings, limits, maxRentalDays, rentalDays, rentalFormSchema, rentalQuoteSchema, todayInJakarta } from "@/lib/validation";
 import styles from "./rental-checkout.module.css";
 
@@ -52,7 +51,7 @@ export function RentalCheckout({ item, options }: { item: RentalItem; options: R
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [validated, setValidated] = useState(false);
   const [order, setOrder] = useState<Order | null>(null);
-  const [showOrder, setShowOrder] = useState(false);
+  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod | null>(null);
   const [pending, setPending] = useState(false);
   const [submitError, setSubmitError] = useState("");
   const [quoteResult, setQuoteResult] = useState<QuoteResult | null>(null);
@@ -105,7 +104,6 @@ export function RentalCheckout({ item, options }: { item: RentalItem; options: R
 
   function resetFieldFeedback(name: string) {
     setValidated(false);
-    setOrder(null);
     setSubmitError("");
     requestId.current = null;
     if (name === "startDate" || name === "returnDate" || name === "service") retryQuote();
@@ -137,31 +135,43 @@ export function RentalCheckout({ item, options }: { item: RentalItem; options: R
     event.preventDefault();
     if (pending) return;
     const form = event.currentTarget;
-    const result = rentalFormSchema.safeParse(formStrings(form));
     setSubmitError("");
+    const paying = event.nativeEvent instanceof SubmitEvent && event.nativeEvent.submitter?.getAttribute("value") === "payment";
+    let payableOrder = order;
 
-    if (!result.success) {
-      const invalid = fieldErrors(result.error);
-      setErrors(invalid);
-      setValidated(false);
-      requestAnimationFrame(() => form.querySelector<HTMLElement>("[aria-invalid=true], button[data-invalid=true]")?.focus());
-      return;
+    const result = payableOrder ? null : rentalFormSchema.safeParse(formStrings(form));
+    if (result) {
+      if (!result.success) {
+        setErrors(fieldErrors(result.error));
+        setValidated(false);
+        requestAnimationFrame(() => form.querySelector<HTMLElement>("[aria-invalid=true], button[data-invalid=true]")?.focus());
+        return;
+      }
+      setErrors({});
+      setValidated(true);
     }
 
-    setErrors({});
-    setValidated(true);
-    if (!(event.nativeEvent instanceof SubmitEvent) || event.nativeEvent.submitter?.getAttribute("value") !== "payment") return;
-    if (order) { setShowOrder(true); return; }
-    if (!user || !quote?.available) return;
+    if (!paying || !user || !paymentMethod) return;
     setPending(true);
     try {
-      requestId.current ??= crypto.randomUUID();
-      const { order: created } = await requestApi<{ order: Order }>("/api/pemesanan", "POST", { ...result.data, rentalItemId: item.id, requestId: requestId.current });
-      setOrder(created);
-      setShowOrder(true);
-      void refreshBasket();
+      if (!payableOrder && result?.success && quote?.available) {
+        requestId.current ??= crypto.randomUUID();
+        const { order: created } = await requestApi<{ order: Order }>("/api/pemesanan", "POST", { ...result.data, rentalItemId: item.id, requestId: requestId.current });
+        payableOrder = created;
+        setOrder(created);
+        setValidated(false);
+        void refreshBasket();
+      }
+      if (!payableOrder) return;
+      if (!payableOrder.canPay) {
+        setSubmitError("Pembayaran belum bisa dibuka untuk pesanan ini.");
+        return;
+      }
+      const { checkoutUrl } = await requestApi<{ checkoutUrl: string }>(`/api/pemesanan/${payableOrder.id}/pembayaran`, "POST", { method: paymentMethod });
+      setOrder({ ...payableOrder, canCancel: false, hasPaymentSession: true });
+      window.location.assign(checkoutUrl);
     } catch (failure) {
-      if (failure instanceof ClientApiError) {
+      if (!payableOrder && failure instanceof ClientApiError) {
         setErrors(failure.fields);
         if (failure.status === 409) retryQuote();
       }
@@ -184,14 +194,20 @@ export function RentalCheckout({ item, options }: { item: RentalItem; options: R
             </div>
           ) : !user && <p className={styles.previewNote}><Icon name="info" size={18} /><span><Link className="underline" href={{ pathname: "/login", query: { next: `/barang/${item.id}/pembayaran` } }}>Masuk</Link> sebelum membuat pesanan.</span></p>}
           <form id={formId} method="post" noValidate onSubmit={submit} onChange={editField}>
-            <div className={styles.formColumns}>
+            <fieldset className={styles.formColumns} aria-label="Data penyewa dan penyewaan" disabled={pending || !!order}>
               <div className={styles.fields}>
                 <h3>Informasi pelanggan</h3>
                 <FormField name="name" label="Nama lengkap" icon="user" placeholder="Nama lengkap penyewa" autoComplete="name" maxLength={limits.name} error={errors.name} required />
                 <FormField name="identity" label="Nomor KTP" icon="card" placeholder="16 digit nomor KTP" inputMode="numeric" pattern="[0-9]{16}" maxLength={limits.identity} autoComplete="off" error={errors.identity} required />
                 <FormSelect name="gender" label="Jenis kelamin" icon="user" prompt="Pilih jenis kelamin" options={options.genders} defaultValue="" error={errors.gender} required />
                 <div className={styles.birthFields}>
-                  <FormField name="birthplace" label="Tempat lahir" icon="pin" placeholder="Kota kelahiran" maxLength={limits.name} error={errors.birthplace} required />
+                  <FormField name="birthplace" label="Tempat lahir" icon="pin" placeholder="Contoh: Bandung" maxLength={limits.name}
+                    hint="Gunakan huruf tanpa angka." error={errors.birthplace} required onBlur={(event) => {
+                      const value = event.currentTarget.value;
+                      if (!value.trim()) return;
+                      const result = rentalFormSchema.shape.birthplace.safeParse(value);
+                      if (!result.success) setErrors((current) => ({ ...current, birthplace: result.error.issues[0].message }));
+                    }} />
                   <FormField name="birthdate" label="Tanggal lahir" icon="calendar" type="date" max={today} autoComplete="bday" error={errors.birthdate} required />
                 </div>
                 <FormField name="phone" label="Nomor HP atau WhatsApp" icon="phone" type="tel" placeholder="08xxxxxxxxxx" autoComplete="tel" inputMode="numeric" pattern="[0-9]{8,15}" maxLength={limits.phone} error={errors.phone} required />
@@ -215,34 +231,42 @@ export function RentalCheckout({ item, options }: { item: RentalItem; options: R
                     setSelection((current) => ({ ...current, service }));
                   }} error={errors.service} required />
               </div>
-            </div>
-            <div className={styles.formActions}>
+            </fieldset>
+            {!order && <div className={styles.formActions}>
               <Button type="submit" disabled={pending}>Periksa data</Button>
               <Button variant="outline" onClick={() => void addToBasket(item.id)} disabled={pending || sessionPending || basketPending}>Tambah ke keranjang</Button>
               <p role="status">{validated && "Data formulir sudah valid."}</p>
-            </div>
+            </div>}
           </form>
         </SectionPanel>
 
         <div className={styles.summaryGrid}>
-          <SectionPanel id="ringkasan-sewa" title="Ringkasan Sewa">
-            <div className={styles.item}>
-              <span className={styles.itemIcon}><Icon name="bag" size={23} /></span>
-              <div><p>{item.name}</p><span><Icon name="pin" size={15} /> {item.location}</span></div>
-            </div>
-            <div className={styles.schedule}>
-              <ScheduleDate label="Mulai sewa" value={selection.startDate} />
-              <span className={styles.dateArrow}><Icon name="arrow" size={19} /></span>
-              <ScheduleDate label="Pengembalian" value={selection.returnDate} />
-            </div>
-            <p className={styles.duration}>{days ? `${days} hari sewa` : "Pilih tanggal untuk menghitung durasi sewa."}</p>
-            <p className={styles.availability} role="status" data-unavailable={unavailable && !order}>
-              {order ? "Pesanan sudah dibuat." : checking ? "Mengecek ketersediaan…" : currentQuoteResult?.error
-                ?? (quote ? (unavailable ? "Tidak ada unit tersedia untuk tanggal ini." : `${quote.availableUnits} unit tersedia untuk tanggal ini.`) : "")}
-            </p>
-            {currentQuoteResult?.error && <Button variant="outline" onClick={retryQuote}>Cek lagi</Button>}
-          </SectionPanel>
-          <SectionPanel id="harga-detail" title="Harga Detail">
+          <div className={styles.summaryColumn}>
+            <SectionPanel id="ringkasan-sewa" title="Ringkasan sewa">
+              <div className={styles.item}>
+                <span className={styles.itemIcon}><Icon name="bag" size={23} /></span>
+                <div><p>{item.name}</p><span><Icon name="pin" size={15} /> {item.location}</span></div>
+              </div>
+              <div className={styles.schedule}>
+                <ScheduleDate label="Mulai sewa" value={selection.startDate} />
+                <span className={styles.dateArrow}><Icon name="arrow" size={19} /></span>
+                <ScheduleDate label="Pengembalian" value={selection.returnDate} />
+              </div>
+              <p className={styles.duration}>{days ? `${days} hari sewa` : "Pilih tanggal untuk menghitung durasi sewa."}</p>
+              <p className={styles.availability} role="status" data-unavailable={unavailable && !order}>
+                {order ? "Pesanan sudah dibuat." : checking ? "Mengecek ketersediaan…" : currentQuoteResult?.error
+                  ?? (quote ? (unavailable ? "Tidak ada unit tersedia untuk tanggal ini." : `${quote.availableUnits} unit tersedia untuk tanggal ini.`) : "")}
+              </p>
+              {currentQuoteResult?.error && <Button variant="outline" onClick={retryQuote}>Cek lagi</Button>}
+            </SectionPanel>
+            <SectionPanel id="metode-pembayaran" title="Metode pembayaran">
+              <PaymentMethodPicker value={paymentMethod} disabled={pending || order?.hasPaymentSession || order?.canPay === false} onChange={(method) => {
+                setPaymentMethod(method);
+                setSubmitError("");
+              }} />
+            </SectionPanel>
+          </div>
+          <SectionPanel id="harga-detail" title="Rincian biaya">
             <dl className={styles.prices}>
               <div><dt>{item.name}{days > 0 && ` × ${days} hari`}<small>{rupiah.format(dailyPrice)} / hari</small></dt><dd>{quote ? rupiah.format(quote.subtotal) : "—"}</dd></div>
               <div><dt>{service?.label ?? "Biaya layanan"}</dt><dd>{quote?.serviceFee != null ? rupiah.format(quote.serviceFee) : "—"}</dd></div>
@@ -250,25 +274,15 @@ export function RentalCheckout({ item, options }: { item: RentalItem; options: R
               <div className={styles.total}><dt>Total bayar</dt><dd aria-live="polite">{total != null ? rupiah.format(total) : "—"}</dd></div>
             </dl>
             <Button className={styles.payButton} variant="secondary" type="submit" form={formId} value="payment"
-              disabled={!user || pending || (!order && (!service || quote?.available !== true || total == null))}>
-              {pending ? "Memproses…" : order ? "Buka pesanan" : "Buat pesanan"} <Icon name="arrow" size={18} />
+              disabled={!user || !paymentMethod || pending || (order ? !order.canPay : !service || quote?.available !== true || total == null)}>
+              {pending ? "Menyiapkan pembayaran…" : order ? "Lanjutkan pembayaran" : "Bayar sekarang"} <Icon name="arrow" size={18} />
             </Button>
+            <p className={styles.gatewayNote}><Icon name="lock" size={15} /> Instruksi pembayaran dibuka di Midtrans.</p>
             {submitError && <p className={styles.submitError} role="alert">{submitError}</p>}
+            {order && <ButtonLink className={styles.viewOrder} variant="outline" href="/akun#pesanan">Lihat pesanan</ButtonLink>}
           </SectionPanel>
         </div>
       </div>
-
-      {showOrder && order && (
-        <Modal title="Pesanan dibuat" onClose={() => setShowOrder(false)}>
-          <div className={styles.paymentPreview}>
-            <p>{order.item.name} · {days} hari sewa</p>
-            <strong>{rupiah.format(order.total)}</strong>
-            <p className={styles.previewText} aria-live="polite">{orderStatusLabels[order.status]}</p>
-            <OrderPaymentActions order={order} onUpdate={setOrder} />
-            <ButtonLink variant="outline" href="/akun" onClick={() => setShowOrder(false)}>Lihat pesanan</ButtonLink>
-          </div>
-        </Modal>
-      )}
     </main>
   );
 }

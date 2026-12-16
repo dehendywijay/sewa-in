@@ -1,6 +1,7 @@
 import "server-only";
 import { Prisma } from "@/app/generated/prisma/client";
 import type { OrderStatus } from "@/lib/contracts";
+import type { PaymentMethod } from "@/lib/payment-methods";
 import { db } from "./db";
 import { ApiError } from "./http";
 import { createMidtransCheckout, getMidtransStatus, midtransDeadline, type MidtransStatus } from "./midtrans";
@@ -22,7 +23,7 @@ async function lockPaymentOrder(tx: Prisma.TransactionClient, id: string, userId
   return row ? tx.rentalOrder.findUniqueOrThrow({ where: { id }, select: paymentFields }) : null;
 }
 
-export async function openOrderPayment(userId: string, id: string, finishUrl: string) {
+export async function openOrderPayment(userId: string, id: string, finishUrl: string, method?: PaymentMethod) {
   return db().$transaction(async (tx) => {
     const order = await lockPaymentOrder(tx, id, userId);
     if (!order) throw new ApiError(404, "Pesanan tidak ditemukan.");
@@ -30,7 +31,7 @@ export async function openOrderPayment(userId: string, id: string, finishUrl: st
       throw new ApiError(409, "Pesanan ini sudah tidak bisa dibayar.");
     }
     if (order.paymentUrl) return order.paymentUrl;
-    const checkoutUrl = await createMidtransCheckout(order, finishUrl);
+    const checkoutUrl = await createMidtransCheckout(order, finishUrl, method);
     await tx.rentalOrder.update({ where: { id }, data: { paymentUrl: checkoutUrl } });
     return checkoutUrl;
   }, { timeout: 10_000 });
