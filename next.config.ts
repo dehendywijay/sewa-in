@@ -11,6 +11,9 @@ const nextConfig: NextConfig = {
   },
   cacheComponents: true,
   partialPrefetching: true,
+  outputFileTracingIncludes: {
+    "/*": ["./prisma/supabase-ca.crt"],
+  },
   images: {
     remotePatterns: storageOrigin ? [new URL(`${publicStoragePath}**`, storageOrigin)] : [],
     maximumRedirects: 0,
