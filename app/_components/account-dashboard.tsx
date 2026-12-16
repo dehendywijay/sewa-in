@@ -1,21 +1,16 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Button, ButtonLink } from "@/components/ui/button";
+import { Icon } from "@/components/ui/icon";
 import { Modal } from "@/components/ui/modal";
 import { SectionPanel } from "@/components/ui/section-panel";
 import { apiMessage, requestApi } from "@/lib/api-client";
-import { rupiah } from "@/lib/catalog/format";
 import type { Conversation, Order } from "@/lib/contracts";
-import { orderStatusLabels } from "@/lib/order-status";
+import { AccountOrderCard } from "./account-order-card";
 import { ChatThread } from "./chat-thread";
 import { useCatalog } from "./catalog-frame";
-import { OrderPaymentActions } from "./order-payment-actions";
 import styles from "./account-dashboard.module.css";
-
-const day = new Intl.DateTimeFormat("id-ID", { dateStyle: "medium", timeZone: "UTC" });
-const expiry = new Intl.DateTimeFormat("id-ID", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Jakarta" });
 
 export function AccountDashboard() {
   const { user, hasRentalStore, sessionPending, sessionError, retrySession, basketPending, signOut } = useCatalog();
@@ -98,20 +93,17 @@ export function AccountDashboard() {
           {error && <p role="alert" className={styles.error}>{error}</p>}
           <div className={styles.sections}>
             <SectionPanel id="pesanan" title="Pesanan">
-              {orders?.length ? <ul className={styles.list}>{orders.map((order) => (
-                <li key={order.id} className={styles.orderRow}>
-                  <div>
-                    <Link className={styles.title} href={`/barang/${order.item.id}`}>{order.item.name}</Link>
-                    <p>{day.format(new Date(order.startDate))} – {day.format(new Date(order.returnDate))}</p>
-                    <p aria-live="polite">{orderStatusLabels[order.status]} · {rupiah.format(order.total)}</p>
-                    {order.canCancel && <p>Jadwal ditahan hingga {expiry.format(new Date(order.expiresAt))} WIB</p>}
-                  </div>
-                  <div className={styles.orderActions}>
-                    <OrderPaymentActions order={order} onUpdate={updateOrder} />
-                    {order.canCancel && <Button variant="outline" onClick={() => setCancel(order)}>Batalkan</Button>}
-                  </div>
+              {orders?.length ? <ul className={styles.orderList}>{orders.map((order) => (
+                <li key={order.id}>
+                  <AccountOrderCard order={order} onUpdate={updateOrder} onCancel={setCancel} />
                 </li>
-              ))}</ul> : <p>{orders ? "Belum ada pesanan." : "Memuat pesanan…"}</p>}
+              ))}</ul> : orders ? (
+                <div className={styles.emptyOrders}>
+                  <span><Icon name="bag" size={25} /></span>
+                  <p>Belum ada pesanan.</p>
+                  <ButtonLink variant="outline" href="/#promo">Jelajahi katalog <Icon name="arrow" size={16} /></ButtonLink>
+                </div>
+              ) : <p className={styles.orderLoading} role="status">Memuat pesanan…</p>}
             </SectionPanel>
             <SectionPanel id="pesan" title="Pesan">
               {conversations?.length ? <ul className={styles.list}>{conversations.map((entry) => (

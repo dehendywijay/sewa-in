@@ -17,12 +17,11 @@ export type RentalQuote = {
 };
 export type OrderStatus = "PENDING_PAYMENT" | "PAID" | "IN_RENTAL" | "COMPLETED" | "CANCELLED" | "EXPIRED" | "PAYMENT_FAILED" | "PAYMENT_REVIEW";
 export type Order = {
-  id: string; item: { id: string; name: string }; status: OrderStatus;
+  id: string; item: Pick<RentalItem, "id" | "name" | "image">; status: OrderStatus;
   startDate: string; returnDate: string; total: number; expiresAt: string;
   canCancel: boolean; canPay: boolean; hasPaymentSession: boolean;
 };
 export type ManagedOrder = Order & {
-  item: Order["item"] & { image: string };
   renter: { name: string };
   store: RentalStoreSummary;
   unitNumber: number;

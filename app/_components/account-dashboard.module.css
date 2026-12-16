@@ -5,12 +5,14 @@
 .account { margin-bottom: 24px; font-weight: 750; }
 .account span { display: block; color: var(--text-secondary); font-weight: 500; overflow-wrap: anywhere; }
 .sections { display: grid; gap: 16px; }
+.orderList { display: grid; gap: 10px; list-style: none; }
+.orderLoading { color: var(--text-secondary); }
+.emptyOrders { display: grid; justify-items: center; gap: 9px; padding: 23px 15px; border: 1px dashed var(--border); border-radius: 11px; text-align: center; }
+.emptyOrders > span { display: grid; width: 44px; height: 44px; place-items: center; border-radius: 11px; background: var(--primary); }
+.emptyOrders > p { font-weight: 720; }
 .list li { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding-block: 12px; border-bottom: 1px solid var(--card-border); }
 .list li:last-child { border-bottom: 0; }
-.list .orderRow { flex-wrap: wrap; }
-.orderActions { display: flex; align-items: start; flex-wrap: wrap; gap: 8px; }
 .list p { margin-top: 3px; color: var(--text-secondary); font-size: 0.87rem; }
-.title { font-weight: 750; text-decoration: underline; text-underline-offset: 3px; }
 .error { margin-bottom: 12px; color: #b42318; }
 .cancelText { margin-bottom: 12px; }
 @media (max-width: 440px) { .list li { align-items: flex-start; flex-direction: column; } }

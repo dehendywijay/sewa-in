@@ -12,10 +12,10 @@ import { canStartPayment, midtransDeadline, midtransSandboxReady } from "./midtr
 import { reconcileOverduePayments } from "./payments";
 import { availableUnitsWhere, lockRentalListing, overlappingReservedOrders } from "./stock";
 
-const orderItem = { rentalItem: { select: { id: true, name: true } } } as const;
+const orderItem = { rentalItem: { select: { id: true, name: true, image: true } } } as const;
 const managedOrder = {
   user: { select: { name: true } },
-  rentalItem: { select: { ...orderItem.rentalItem.select, image: true, store: { select: { id: true, name: true } } } },
+  rentalItem: { select: { ...orderItem.rentalItem.select, store: { select: { id: true, name: true } } } },
   rentalUnit: { select: { number: true } },
 } as const;
 const holdMinutes = 30;
@@ -34,7 +34,7 @@ function orderDto(row: Prisma.RentalOrderGetPayload<{ include: typeof orderItem 
   const hasPaymentSession = row.paymentUrl !== null;
   const status = row.status === "PENDING_PAYMENT" && !hasPaymentSession && row.expiresAt <= now ? "EXPIRED" : row.status;
   return {
-    id: row.id, item: { id: row.rentalItem.id, name: row.rentalItem.name }, total: row.total, status,
+    id: row.id, item: { id: row.rentalItem.id, name: row.rentalItem.name, image: row.rentalItem.image }, total: row.total, status,
     startDate: row.startDate.toISOString().slice(0, 10), returnDate: row.returnDate.toISOString().slice(0, 10),
     expiresAt: row.expiresAt.toISOString(),
     hasPaymentSession,
@@ -55,10 +55,8 @@ export async function getOrder(userId: string, id: string) {
 }
 
 function managedOrderDto(row: Prisma.RentalOrderGetPayload<{ include: typeof managedOrder }>): ManagedOrder {
-  const order = orderDto(row);
   return {
-    ...order, item: { ...order.item, image: row.rentalItem.image },
-    renter: row.user, store: row.rentalItem.store, unitNumber: row.rentalUnit.number,
+    ...orderDto(row), renter: row.user, store: row.rentalItem.store, unitNumber: row.rentalUnit.number,
     createdAt: row.createdAt.toISOString(), paidAt: row.paidAt?.toISOString() ?? null,
     service: row.service, dailyPrice: row.dailyPrice, serviceFee: row.serviceFee, tax: row.tax,
     handedOverAt: row.handedOverAt?.toISOString() ?? null, returnedAt: row.returnedAt?.toISOString() ?? null,

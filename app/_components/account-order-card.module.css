@@ -1,0 +1,86 @@
+.card {
+  display: grid;
+  gap: 13px;
+  padding: clamp(12px, 2vw, 18px);
+  border: 1px solid var(--card-border);
+  border-radius: 13px;
+  background: var(--surface);
+  box-shadow: 0 2px 6px #142d4e0a;
+}
+
+.header {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+}
+
+.thumbnail {
+  display: grid;
+  width: 96px;
+  height: 74px;
+  place-items: center;
+  overflow: hidden;
+  border-radius: 9px;
+  background: var(--primary);
+}
+
+.thumbnail img { width: 100%; height: 100%; object-fit: cover; }
+.identity h3 { font-size: 1.04rem; font-weight: 780; line-height: 1.35; overflow-wrap: anywhere; }
+.identity a:hover { text-decoration: underline; text-underline-offset: 3px; }
+.identity p { margin-top: 3px; color: var(--text-secondary); font-size: .77rem; overflow-wrap: anywhere; }
+.identity p span { font-variant-numeric: tabular-nums; }
+
+.status {
+  align-self: start;
+  justify-self: start;
+  max-width: 100%;
+  padding: 5px 10px;
+  border-radius: 999px;
+  background: var(--primary);
+  color: #475569;
+  font-size: .76rem;
+  font-weight: 730;
+  line-height: 1.35;
+}
+
+.status[data-status="PENDING_PAYMENT"] { background: #fff0cc; color: #783f09; }
+.status[data-status="PAID"] { background: #e3efff; color: #164881; }
+.status[data-status="IN_RENTAL"] { background: #eae6fb; color: #573998; }
+.status[data-status="COMPLETED"] { background: #e0f6e8; color: #17603a; }
+.status[data-status="PAYMENT_FAILED"], .status[data-status="PAYMENT_REVIEW"] { background: #fce7e8; color: #94232c; }
+
+.summary {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: 9px;
+  background: #f5f8fc;
+}
+
+.summary dt { margin-bottom: 2px; color: var(--text-secondary); font-size: .76rem; }
+.summary dd { font-size: .87rem; font-weight: 690; }
+.schedule { position: relative; padding-inline-start: 41px; }
+.calendar { position: absolute; inset-inline-start: 0; top: 50%; display: grid; width: 32px; height: 32px; place-items: center; border-radius: 7px; background: #e5edf8; transform: translateY(-50%); }
+.total { padding-inline-start: 14px; border-inline-start: 1px solid var(--card-border); text-align: end; }
+.total dd { font-size: 1rem; font-weight: 790; font-variant-numeric: tabular-nums; }
+
+.footer { display: grid; gap: 9px; }
+.reservation { display: flex; align-items: flex-start; gap: 6px; color: var(--text-secondary); font-size: .8rem; }
+.reservation svg { flex: none; color: #8b550a; }
+.reservation time { font-weight: 700; }
+.actions { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 7px; }
+.actions > div { min-width: 0; max-width: 100%; }
+
+@media (max-width: 570px) {
+  .header { grid-template-columns: 68px minmax(0, 1fr); gap: 5px 10px; }
+  .thumbnail { width: 68px; height: 64px; grid-row: span 2; }
+  .status { grid-column: 2; }
+}
+
+@media (max-width: 400px) {
+  .summary { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .total { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; padding: 8px 0 0; border: 0; border-top: 1px solid var(--card-border); }
+}
