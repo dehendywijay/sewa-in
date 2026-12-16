@@ -25,8 +25,15 @@ export type ManagedOrder = Order & {
   renter: { name: string };
   store: RentalStoreSummary;
   unitNumber: number;
+  createdAt: string;
+  paidAt: string | null;
+  service: string;
+  dailyPrice: number;
+  serviceFee: number;
+  tax: number;
   handedOverAt: string | null;
   returnedAt: string | null;
 };
+export type OrderOverview = { total: number; ready: number; rented: number; review: number };
 export type Conversation = { id: string; item: { id: string; name: string }; participant: string; updatedAt: string };
 export type Message = { id: string; author: string; mine: boolean; body: string; createdAt: string };

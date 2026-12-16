@@ -2,7 +2,7 @@ import "server-only";
 import { createCipheriv, randomBytes } from "node:crypto";
 import { Prisma } from "@/app/generated/prisma/client";
 import { rentalCheckout } from "@/lib/catalog/content";
-import type { Account, ManagedOrder, Order, RentalQuote } from "@/lib/contracts";
+import type { Account, ManagedOrder, Order, OrderOverview, OrderStatus, RentalQuote } from "@/lib/contracts";
 import { previousHandoverStatus } from "@/lib/order-status";
 import { rentalDays, todayInJakarta, type createOrderSchema, type RentalQuoteSelection } from "@/lib/validation";
 import type { z } from "zod";
@@ -57,20 +57,57 @@ export async function getOrder(userId: string, id: string) {
 function managedOrderDto(row: Prisma.RentalOrderGetPayload<{ include: typeof managedOrder }>): ManagedOrder {
   return {
     ...orderDto(row), renter: row.user, store: row.rentalItem.store, unitNumber: row.rentalUnit.number,
+    createdAt: row.createdAt.toISOString(), paidAt: row.paidAt?.toISOString() ?? null,
+    service: row.service, dailyPrice: row.dailyPrice, serviceFee: row.serviceFee, tax: row.tax,
     handedOverAt: row.handedOverAt?.toISOString() ?? null, returnedAt: row.returnedAt?.toISOString() ?? null,
   };
 }
 
-export async function listManagedOrders(page: number, { ownerId, storeId }: { ownerId?: string; storeId?: string }) {
+export async function listManagedOrders(page: number, { ownerId, storeId, query, status }: {
+  ownerId?: string; storeId?: string; query?: string; status?: OrderStatus;
+}) {
   const pageSize = 100;
-  const orders = await db().rentalOrder.findMany({
-    where: ownerId || storeId ? { rentalItem: { ownerId, storeId } } : undefined,
-    include: managedOrder,
-    orderBy: [{ createdAt: "desc" }, { id: "desc" }],
-    skip: (page - 1) * pageSize,
-    take: pageSize + 1,
-  });
-  return { orders: orders.slice(0, pageSize).map(managedOrderDto), hasMore: orders.length > pageSize };
+  const now = new Date();
+  const scope = ownerId || storeId ? { rentalItem: { ownerId, storeId } } : {};
+  const filters: Prisma.RentalOrderWhereInput[] = [];
+  if (status === "EXPIRED") {
+    filters.push({ OR: [{ status }, { status: "PENDING_PAYMENT", paymentUrl: null, expiresAt: { lte: now } }] });
+  } else if (status === "PENDING_PAYMENT") {
+    filters.push({ status, OR: [{ paymentUrl: { not: null } }, { expiresAt: { gt: now } }] });
+  } else if (status) {
+    filters.push({ status });
+  }
+  if (query) {
+    const contains = { contains: query, mode: "insensitive" as const };
+    filters.push({ OR: [
+      { id: contains },
+      { user: { name: contains } },
+      { rentalItem: { name: contains } },
+      { rentalItem: { store: { name: contains } } },
+    ] });
+  }
+  const database = db().rentalOrder;
+  const [orders, counts] = await Promise.all([
+    database.findMany({
+      where: { ...scope, AND: filters },
+      include: managedOrder,
+      orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+      skip: (page - 1) * pageSize,
+      take: pageSize + 1,
+    }),
+    !ownerId && !storeId ? database.groupBy({ by: ["status"], _count: { _all: true } }) : undefined,
+  ]);
+  let overview: OrderOverview | undefined;
+  if (counts) {
+    const byStatus = new Map(counts.map(({ status, _count }) => [status, _count._all]));
+    overview = {
+      total: counts.reduce((total, row) => total + row._count._all, 0),
+      ready: byStatus.get("PAID") ?? 0,
+      rented: byStatus.get("IN_RENTAL") ?? 0,
+      review: byStatus.get("PAYMENT_REVIEW") ?? 0,
+    };
+  }
+  return { orders: orders.slice(0, pageSize).map(managedOrderDto), hasMore: orders.length > pageSize, overview };
 }
 
 function managedOrderScope(user: Account, id: string) {
