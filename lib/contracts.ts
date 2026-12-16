@@ -9,10 +9,24 @@ export type ManagedRentalStore = RentalStoreSummary & {
   activeItemCount: number;
 };
 export type ManagedRentalItem = RentalItem & { ownerId: string; deletedAt: string | null };
-export type RentalQuote = { available: boolean; days: number; dailyPrice: number; subtotal: number; serviceFee: number; tax: number; total: number };
+export type UnitServiceBlock = { id: string; startDate: string; endDate: string; note: string | null };
+export type ManagedRentalUnit = { id: string; number: number; active: boolean; serviceBlocks: UnitServiceBlock[] };
+export type RentalQuote = {
+  available: boolean; availableUnits: number;
+  days: number; dailyPrice: number; subtotal: number; serviceFee: number | null; tax: number; total: number | null;
+};
+export type OrderStatus = "PENDING_PAYMENT" | "PAID" | "IN_RENTAL" | "COMPLETED" | "CANCELLED" | "EXPIRED" | "PAYMENT_FAILED" | "PAYMENT_REVIEW";
 export type Order = {
-  id: string; item: { id: string; name: string }; status: "PENDING_PAYMENT" | "CANCELLED" | "EXPIRED";
+  id: string; item: { id: string; name: string }; status: OrderStatus;
   startDate: string; returnDate: string; total: number; expiresAt: string;
+  canCancel: boolean; canPay: boolean; hasPaymentSession: boolean;
+};
+export type ManagedOrder = Order & {
+  renter: { name: string };
+  store: RentalStoreSummary;
+  unitNumber: number;
+  handedOverAt: string | null;
+  returnedAt: string | null;
 };
 export type Conversation = { id: string; item: { id: string; name: string }; participant: string; updatedAt: string };
 export type Message = { id: string; author: string; mine: boolean; body: string; createdAt: string };

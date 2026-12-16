@@ -10,11 +10,13 @@ import { categoryLabels, type Category, type RentalItem, type RentalStoreListing
 import type { Account, ManagedRentalItem } from "@/lib/contracts";
 import { db } from "./db";
 import { ApiError } from "./http";
+import { resizeRentalStock } from "./stock";
 
 const productDetails = {
   store: { select: { id: true, name: true } },
   gallery: { orderBy: { position: "asc" } },
   reviews: { orderBy: { createdAt: "desc" }, take: 30, include: { author: { select: { name: true } } } },
+  _count: { select: { units: { where: { active: true } } } },
 } satisfies Prisma.RentalItemInclude;
 
 export function productDto(item: Prisma.RentalItemGetPayload<{ include: typeof productDetails }>): RentalItem {
@@ -22,6 +24,7 @@ export function productDto(item: Prisma.RentalItemGetPayload<{ include: typeof p
     id: item.id, name: item.name, category: categoryLabels[item.category], image: item.image,
     location: item.location, price: item.price, description: item.description, included: item.included,
     store: item.store,
+    unitCount: item._count.units,
     keywords: item.keywords ?? undefined,
     gallery: item.gallery.map(({ src, alt }) => ({ src, alt })),
     reviews: item.reviews.map(({ id, author, rating, comment }) => ({ id, author: author.name, rating, comment })),
@@ -134,7 +137,7 @@ function handleMissingItem(error: unknown): never {
 }
 
 export async function createProduct(user: Account, input: ProductCreateInput) {
-  const { storeId, gallery, ...fields } = input;
+  const { storeId, gallery, unitCount = 1, ...fields } = input;
   if (storeId && user.role !== "ADMIN") throw new ApiError(403, "Akses admin diperlukan untuk memilih toko.");
   await verifyProductImages(input);
   const item = await db().$transaction(async (tx) => {
@@ -147,7 +150,11 @@ export async function createProduct(user: Account, input: ProductCreateInput) {
     });
     if (!store) throw new ApiError(404, "Toko tidak ditemukan.");
     return tx.rentalItem.create({
-      data: { ...fields, ownerId: store.ownerId, storeId: store.id, gallery: { create: gallery?.map((photo, position) => ({ ...photo, position })) } },
+      data: {
+        ...fields, ownerId: store.ownerId, storeId: store.id,
+        gallery: { create: gallery?.map((photo, position) => ({ ...photo, position })) },
+        units: unitCount ? { createMany: { data: Array.from({ length: unitCount }, (_, index) => ({ number: index + 1 })) } } : undefined,
+      },
       include: productDetails,
     });
   });
@@ -156,9 +163,10 @@ export async function createProduct(user: Account, input: ProductCreateInput) {
 
 export async function updateProduct(user: Account, id: string, input: ProductUpdateInput) {
   await verifyProductImages(input);
-  const { gallery, ...fields } = input;
+  const { gallery, unitCount, ...fields } = input;
   const item = await db().$transaction(async (tx) => {
     await tx.rentalItem.update({ where: managedItemWhere(user, id), data: { ...fields, updatedAt: new Date() }, select: { id: true } });
+    if (unitCount !== undefined) await resizeRentalStock(tx, id, unitCount);
     if (gallery !== undefined) {
       await tx.productPhoto.deleteMany({ where: { rentalItemId: id } });
       if (gallery.length) await tx.productPhoto.createMany({ data: gallery.map((photo, position) => ({ ...photo, position, rentalItemId: id })) });

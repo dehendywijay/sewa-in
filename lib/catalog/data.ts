@@ -1,5 +1,7 @@
 import type { RentalItem } from "./types";
 
+type SeedRentalItem = Omit<RentalItem, "store" | "unitCount">;
+
 const asset = "/sewa-in/";
 
 const products = {
@@ -53,9 +55,9 @@ const products = {
     description: "Konsol digital berukuran ringkas untuk sesi bermain di rumah. Tanyakan pilihan game kepada penyedia sebelum menyewa.",
     included: ["Konsol Xbox Series S", "Kontroler", "Kabel daya", "Kabel HDMI"], keywords: "rental konsol game",
   },
-} satisfies Record<string, Omit<RentalItem, "id" | "store">>;
+} satisfies Record<string, Omit<SeedRentalItem, "id">>;
 
-export const rentals: readonly Omit<RentalItem, "store">[] = Object.entries(products).map(([id, item]) => ({ id, ...item }));
+export const rentals: readonly SeedRentalItem[] = Object.entries(products).map(([id, item]) => ({ id, ...item }));
 
 const demoLocation = "Dago, Bandung, Jawa Barat";
 
@@ -87,6 +89,6 @@ export const rentalCarDemo = {
   items: demoCars.map((car) => ({ ...car, location: demoLocation, category: "Otomotif" as const })),
 } satisfies {
   profile: { name: string; location: string; description: string; openingHours: string };
-  items: readonly Omit<RentalItem, "store">[];
+  items: readonly SeedRentalItem[];
 };
 

@@ -40,8 +40,12 @@ export function sameOrigin(request: Request) {
   }
 }
 
-export async function body(request: Request) {
+export function body(request: Request) {
   sameOrigin(request);
+  return jsonBody(request);
+}
+
+export async function jsonBody(request: Request) {
   if (request.headers.get("content-type")?.split(";")[0].trim().toLowerCase() !== "application/json") {
     throw new ApiError(415, "Gunakan format JSON.");
   }

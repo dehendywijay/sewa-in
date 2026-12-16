@@ -27,21 +27,32 @@ export const registerSchema = loginSchema.extend({
 
 export const itemIdSchema = z.string().regex(/^[a-z0-9-]{1,64}$/, "Barang tidak valid.");
 export const storeIdSchema = z.string().regex(/^[a-z0-9-]{1,64}$/, "Toko tidak valid.");
-const calendarDate = z.iso.date("Masukkan tanggal yang valid.").refine((value) => Number(value.slice(0, 4)) >= 1900, "Masukkan tahun yang valid.");
+export const calendarDate = z.iso.date("Masukkan tanggal yang valid.").refine((value) => Number(value.slice(0, 4)) >= 1900, "Masukkan tahun yang valid.");
+export const maxRentalDays = 90;
+const rentalStartDate = calendarDate.refine((value) => value >= todayInJakarta(), "Pilih tanggal mulai hari ini atau setelahnya.");
 
 const rentalSelectionFields = {
-  startDate: calendarDate.refine((value) => value >= todayInJakarta(), "Pilih tanggal mulai hari ini atau setelahnya."),
+  startDate: rentalStartDate,
   returnDate: calendarDate,
   service: z.enum(rentalCheckout.services.map(({ value }) => value), "Pilih layanan penyewaan."),
 };
 
 function validateRentalDuration({ startDate, returnDate }: { startDate: string; returnDate: string }, context: z.RefinementCtx) {
   const days = rentalDays(startDate, returnDate);
-  if (days < 1 || days > 90) context.addIssue({ code: "custom", path: ["returnDate"], message: "Gunakan durasi sewa antara 1 dan 90 hari." });
+  if (days < 1 || days > maxRentalDays) {
+    context.addIssue({ code: "custom", path: ["returnDate"], message: `Gunakan durasi sewa antara 1 dan ${maxRentalDays} hari.` });
+  }
 }
 
-export const rentalSelectionSchema = z.strictObject(rentalSelectionFields).superRefine(validateRentalDuration);
-export type RentalSelection = z.output<typeof rentalSelectionSchema>;
+export const rentalQuoteSchema = z.strictObject({ ...rentalSelectionFields, service: rentalSelectionFields.service.optional() })
+  .superRefine(validateRentalDuration);
+export type RentalQuoteSelection = z.output<typeof rentalQuoteSchema>;
+
+export const rentalCalendarSchema = z.strictObject({
+  month: z.string().regex(/^(?:19\d{2}|[2-9]\d{3})-(?:0[1-9]|1[0-2])$/, "Bulan kalender tidak valid."),
+  startDate: rentalStartDate.optional(),
+});
+export type RentalCalendarSelection = z.output<typeof rentalCalendarSchema>;
 
 export const rentalFormSchema = z.strictObject({
   name,
@@ -73,7 +84,7 @@ export function formStrings(form: HTMLFormElement) {
 
 export function accountReturnPath(path: string | null) {
   return path && (
-    path === "/akun" || path === "/admin" ||
+    path === "/akun" || path === "/admin" || path === "/admin/pesanan" || path === "/mitra" || path === "/mitra/pesanan" ||
     /^\/admin\/toko\/[a-z0-9-]{1,64}$/.test(path) ||
     /^\/barang\/[a-z0-9-]+(?:\/pembayaran)?$/.test(path)
   ) ? path : "/";

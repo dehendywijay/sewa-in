@@ -31,6 +31,10 @@ export async function getManagedStore(id: string) {
   return storeDto(store);
 }
 
+export function getPartnerStore(ownerId: string) {
+  return db().rentalStore.findUnique({ where: { ownerId }, select: { id: true, name: true } });
+}
+
 export async function createStore({ ownerEmail, ...fields }: z.output<typeof createStoreSchema>) {
   const owner = await db().user.findUnique({ where: { email: ownerEmail }, select: { id: true } });
   if (!owner) throw new ApiError(422, "Akun pemilik belum terdaftar.", { ownerEmail: "Gunakan email dari akun yang sudah terdaftar." });

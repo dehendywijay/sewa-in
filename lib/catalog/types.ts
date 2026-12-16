@@ -28,6 +28,7 @@ export type RentalItem = {
   image: string;
   location: string;
   price: number;
+  unitCount: number;
   description: string;
   included: readonly string[];
   store: RentalStoreSummary;
