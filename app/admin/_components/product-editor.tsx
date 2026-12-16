@@ -92,7 +92,7 @@ export function ProductEditor({ store, item, onSave, onCancel }: {
           defaultValue={item?.unitCount ?? 1} error={errors.unitCount} required />
       </div>
       <FormField label="Alamat foto utama" name="image" icon="eye" defaultValue={item?.image} maxLength={500}
-        hint="Gunakan aset katalog seperti /sewa-in/camera.webp atau URL foto publik Supabase proyek ini." error={errors.image} required />
+        hint="Masukkan URL publik dari bucket product-photos di Supabase." error={errors.image} required />
       <FormTextarea label="Deskripsi barang" name="description" icon="info" defaultValue={item?.description ?? ""}
         maxLength={2000} rows={3} error={errors.description} required />
       <FormTextarea label="Kelengkapan" name="included" icon="bag" defaultValue={item?.included.join("\n") ?? ""}

@@ -1,13 +1,13 @@
 import { z } from "zod";
 import { storeIdSchema } from "../validation";
-import { isLocalProductImage, productStorageImage } from "./images";
+import { productStorageImage } from "./images";
 import { categoryLabels } from "./types";
 
 type CategoryCode = keyof typeof categoryLabels;
 const categoryCodes = Object.keys(categoryLabels) as CategoryCode[];
 const categoryByLabel = new Map(categoryCodes.map((code) => [categoryLabels[code], code] as const));
 const image = z.string().trim().max(500, "Alamat foto terlalu panjang.")
-  .refine((value) => isLocalProductImage(value) || productStorageImage(value) !== null, "Gunakan aset katalog atau tautan foto publik Supabase.")
+  .refine((value) => productStorageImage(value) !== null, "Gunakan URL foto publik dari bucket product-photos di Supabase.")
   .transform((value) => productStorageImage(value)?.href ?? value);
 
 export const maxUnitCount = 1_000;

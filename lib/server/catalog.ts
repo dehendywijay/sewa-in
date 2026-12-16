@@ -1,9 +1,7 @@
 import "server-only";
-import { stat } from "node:fs/promises";
-import { resolve } from "node:path";
 import { cache } from "react";
 import { Prisma } from "@/app/generated/prisma/client";
-import { catalogStorageOrigin, isLocalProductImage, productStorageImage } from "@/lib/catalog/images";
+import { catalogStorageOrigin, productStorageImage } from "@/lib/catalog/images";
 import type { ProductCreateInput, ProductUpdateInput } from "@/lib/catalog/product-input";
 import { searchWords } from "@/lib/catalog/search";
 import { categoryLabels, type Category, type RentalItem, type RentalStoreListing } from "@/lib/catalog/types";
@@ -111,17 +109,16 @@ export async function listManagedRentals(user: Account, scope: "mine" | "all", s
   return items.map((item) => ({ ...productDto(item), ownerId: item.ownerId, deletedAt: item.deletedAt?.toISOString() ?? null }));
 }
 
-async function verifyProductImages({ image, gallery }: ProductUpdateInput) {
+function verifyProductImages({ image, gallery }: ProductUpdateInput) {
   const origin = catalogStorageOrigin(process.env.DATABASE_URL);
   const images = [
     ...(image ? [{ field: "image", value: image }] : []),
     ...(gallery ?? []).map(({ src }) => ({ field: "gallery", value: src })),
   ];
   for (const { field, value } of images) {
-    const valid = isLocalProductImage(value)
-      ? await stat(resolve("public", value.slice(1))).then((file) => file.isFile()).catch(() => false)
-      : origin !== null && productStorageImage(value)?.origin === origin;
-    if (!valid) throw new ApiError(422, "Periksa alamat foto barang.", { [field]: "Gunakan aset katalog yang tersedia atau foto publik dari proyek Supabase ini." });
+    if (!origin || productStorageImage(value)?.origin !== origin) {
+      throw new ApiError(422, "Periksa alamat foto barang.", { [field]: "Gunakan URL publik dari bucket product-photos proyek Supabase ini." });
+    }
   }
 }
 
@@ -139,7 +136,7 @@ function handleMissingItem(error: unknown): never {
 export async function createProduct(user: Account, input: ProductCreateInput) {
   const { storeId, gallery, unitCount = 1, ...fields } = input;
   if (storeId && user.role !== "ADMIN") throw new ApiError(403, "Akses admin diperlukan untuk memilih toko.");
-  await verifyProductImages(input);
+  verifyProductImages(input);
   const item = await db().$transaction(async (tx) => {
     if (!storeId) {
       await tx.rentalStore.createMany({ data: [{ ownerId: user.id, name: `Toko ${user.name}` }], skipDuplicates: true });
@@ -162,7 +159,7 @@ export async function createProduct(user: Account, input: ProductCreateInput) {
 }
 
 export async function updateProduct(user: Account, id: string, input: ProductUpdateInput) {
-  await verifyProductImages(input);
+  verifyProductImages(input);
   const { gallery, unitCount, ...fields } = input;
   const item = await db().$transaction(async (tx) => {
     await tx.rentalItem.update({ where: managedItemWhere(user, id), data: { ...fields, updatedAt: new Date() }, select: { id: true } });

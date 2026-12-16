@@ -1,16 +1,11 @@
-export const publicStoragePath = "/storage/v1/object/public/";
+export const publicProductPhotoPath = "/storage/v1/object/public/product-photos/";
 const imageExtension = /\.(?:avif|gif|jpe?g|png|webp)$/i;
-
-export function isLocalProductImage(value: string) {
-  return /^\/sewa-in\/[a-z0-9][a-z0-9._-]*$/i.test(value) && imageExtension.test(value);
-}
 
 export function productStorageImage(value: string) {
   try {
     const url = new URL(value);
     if (url.protocol !== "https:" || !/^[a-z0-9]+\.supabase\.co$/.test(url.hostname) || url.port || url.username
-      || url.password || url.search || url.hash || !url.pathname.startsWith(publicStoragePath)
-      || url.pathname.slice(publicStoragePath.length).split("/").filter(Boolean).length < 2
+      || url.password || url.search || url.hash || !url.pathname.startsWith(publicProductPhotoPath)
       || !imageExtension.test(url.pathname)) return null;
     return url;
   } catch {
