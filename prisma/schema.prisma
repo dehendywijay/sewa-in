@@ -72,6 +72,7 @@ model RentalItem {
   keywords      String?
   gallery       ProductPhoto[]
   reviews       RentalReview[]
+  units         RentalUnit[]
   orders        RentalOrder[]
   basketItems   BasketItem[]
   conversations RentalConversation[]
@@ -83,6 +84,32 @@ model RentalItem {
   @@index([ownerId])
   @@index([deletedAt, createdAt])
   @@index([storeId, deletedAt, createdAt])
+}
+
+model RentalUnit {
+  id            String              @id @default(cuid())
+  rentalItemId  String
+  rentalItem    RentalItem          @relation(fields: [rentalItemId], references: [id], onDelete: Cascade)
+  number        Int
+  active        Boolean             @default(true)
+  orders        RentalOrder[]
+  serviceBlocks RentalUnitService[]
+
+  @@unique([rentalItemId, number])
+  @@unique([id, rentalItemId])
+  @@index([rentalItemId, active])
+}
+
+model RentalUnitService {
+  id           String     @id @default(cuid())
+  rentalUnitId String
+  rentalUnit   RentalUnit @relation(fields: [rentalUnitId], references: [id], onDelete: Cascade)
+  startDate    DateTime   @db.Date
+  endDate      DateTime   @db.Date
+  note         String?
+  releasedAt   DateTime?  @db.Timestamptz(3)
+
+  @@index([rentalUnitId, releasedAt, startDate, endDate], map: "RentalUnitService_schedule_idx")
 }
 
 model ProductPhoto {
@@ -128,31 +155,45 @@ model AuthThrottle {
 
 enum RentalOrderStatus {
   PENDING_PAYMENT
+  PAID
+  IN_RENTAL
+  COMPLETED
   CANCELLED
+  EXPIRED
+  PAYMENT_FAILED
+  PAYMENT_REVIEW
 }
 
 model RentalOrder {
-  id           String            @id @default(cuid())
-  userId       String
-  user         User              @relation(fields: [userId], references: [id])
-  rentalItemId String
-  rentalItem   RentalItem        @relation(fields: [rentalItemId], references: [id])
-  requestId    String            @db.Uuid
-  status       RentalOrderStatus @default(PENDING_PAYMENT)
-  startDate    DateTime          @db.Date
-  returnDate   DateTime          @db.Date
-  service      String
-  dailyPrice   Int
-  serviceFee   Int
-  tax          Int
-  total        Int
-  customerData String
-  expiresAt    DateTime          @db.Timestamptz(3)
-  createdAt    DateTime          @default(now()) @db.Timestamptz(3)
+  id                   String            @id @default(cuid())
+  userId               String
+  user                 User              @relation(fields: [userId], references: [id])
+  rentalItemId         String
+  rentalItem           RentalItem        @relation(fields: [rentalItemId], references: [id])
+  rentalUnitId         String
+  rentalUnit           RentalUnit        @relation(fields: [rentalUnitId, rentalItemId], references: [id, rentalItemId], onUpdate: Restrict)
+  requestId            String            @db.Uuid
+  status               RentalOrderStatus @default(PENDING_PAYMENT)
+  startDate            DateTime          @db.Date
+  returnDate           DateTime          @db.Date
+  service              String
+  dailyPrice           Int
+  serviceFee           Int
+  tax                  Int
+  total                Int
+  customerData         String
+  expiresAt            DateTime          @db.Timestamptz(3)
+  paymentUrl           String?
+  paymentTransactionId String?           @unique
+  paidAt               DateTime?         @db.Timestamptz(3)
+  handedOverAt         DateTime?         @db.Timestamptz(3)
+  returnedAt           DateTime?         @db.Timestamptz(3)
+  createdAt            DateTime          @default(now()) @db.Timestamptz(3)
 
   @@unique([userId, requestId])
   @@index([userId, createdAt])
   @@index([rentalItemId, status, expiresAt, startDate, returnDate])
+  @@index([rentalUnitId, status, expiresAt, startDate, returnDate], map: "RentalOrder_unit_availability_idx")
 }
 
 model BasketItem {

@@ -9,7 +9,7 @@ import { Modal } from "@/components/ui/modal";
 import { requestApi } from "@/lib/api-client";
 import type { ManagedRentalStore } from "@/lib/contracts";
 import styles from "../admin.module.css";
-import { AdminRequestState, useAdminResource } from "./admin-resource";
+import { ManagementRequestState, useManagementResource } from "@/app/_components/management-resource";
 import { StoreEditor } from "./store-editor";
 
 function loadStores(signal: AbortSignal) {
@@ -17,7 +17,7 @@ function loadStores(signal: AbortSignal) {
 }
 
 export function AdminStoreList() {
-  const { data, error, retry, setData } = useAdminResource(loadStores);
+  const { data, error, retry, setData } = useManagementResource(loadStores);
   const [search, setSearch] = useState("");
   const [adding, setAdding] = useState(false);
   const [notice, setNotice] = useState("");
@@ -69,7 +69,7 @@ export function AdminStoreList() {
             </div>
           ) : <p className={styles.empty}>{query ? "Toko tidak ditemukan." : "Belum ada toko rental."}</p>}
         </section>
-      ) : <AdminRequestState loading="Memuat daftar toko…" error={error} onRetry={retry} />}
+      ) : <ManagementRequestState loading="Memuat daftar toko…" error={error} onRetry={retry} />}
       {adding && <Modal title="Tambah toko" onClose={() => setAdding(false)}>
         <StoreEditor onCancel={() => setAdding(false)} onSave={saveStore} />
       </Modal>}

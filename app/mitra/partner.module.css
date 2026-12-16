@@ -1,0 +1,10 @@
+.inventory + .inventory { margin-top: 16px; }
+.listingFilter { max-width: 460px; margin-top: 12px; }
+.serviceList { display: grid; gap: 8px; }
+.serviceList li { display: flex; flex-wrap: wrap; align-items: start; gap: 8px 12px; }
+.serviceList li > div { flex: 1 1 155px; }
+.inventoryActions { flex-wrap: wrap; }
+.inventoryTitle { margin-bottom: 4px; }
+.serviceDates { white-space: nowrap; }
+.unitStatus[data-state="active"] { background: #dcfce7; color: #14532d; }
+.unitStatus[data-state="service"] { background: #fef3c7; color: #854d0e; }

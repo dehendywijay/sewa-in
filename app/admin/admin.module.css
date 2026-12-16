@@ -4,6 +4,7 @@
 .headerInner { min-height: 68px; justify-content: space-between; padding-block: 12px; flex-wrap: wrap; }
 .identity > span { padding-inline-start: 12px; border-inline-start: 1px solid #ffffff4d; font-size: 0.85rem; }
 .siteLink { gap: 6px; color: inherit; font-size: 0.88rem; }
+.headerNav { display: flex; flex-wrap: wrap; align-items: center; gap: clamp(12px, 2vw, 24px); }
 .siteLink:hover, .back:hover, .rowLink:hover { text-decoration: underline; text-underline-offset: 3px; }
 
 .main { padding-block: clamp(20px, 4vw, 48px) 64px; }
@@ -54,6 +55,9 @@
 .count, .status { display: inline-block; padding: 3px 9px; border-radius: 9px; background: var(--primary); font-size: 0.82rem; font-weight: 750; }
 .status[data-archived="true"] { color: var(--text-secondary); }
 .status[data-archived="false"] { background: #fef3c7; }
+.status[data-status="PENDING_PAYMENT"], .status[data-status="PAYMENT_REVIEW"] { background: #fef3c7; }
+.status[data-status="PAID"], .status[data-status="IN_RENTAL"], .status[data-status="COMPLETED"] { background: #dcfce7; color: #14532d; }
+.orderCode { overflow-wrap: anywhere; }
 .thumbnail { flex: none; width: 54px; height: 42px; border-radius: 7px; object-fit: cover; background: var(--primary); }
 .empty { padding: 12px 0 4px; color: var(--text-secondary); }
 

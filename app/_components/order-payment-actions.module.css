@@ -1,0 +1,4 @@
+.payment { display: grid; gap: 8px; }
+.actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.payment p { font-size: 0.875rem; color: var(--text-secondary); }
+.payment p.error { color: #b42318; }

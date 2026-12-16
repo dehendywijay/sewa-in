@@ -4,7 +4,7 @@ import { useRef, useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { FormField, FormSelect, FormTextarea } from "@/components/ui/form-field";
 import { apiMessage, ClientApiError, requestApi } from "@/lib/api-client";
-import { createProductSchema } from "@/lib/catalog/product-input";
+import { createProductSchema, maxUnitCount } from "@/lib/catalog/product-input";
 import { categoryLabels, type ProductPhoto, type RentalItem } from "@/lib/catalog/types";
 import type { ManagedRentalStore } from "@/lib/contracts";
 import { fieldErrors, formStrings } from "@/lib/validation";
@@ -41,11 +41,14 @@ export function ProductEditor({ store, item, onSave, onCancel }: {
     const form = event.currentTarget;
     const fields = formStrings(form);
     const price = String(fields.price).trim();
+    const units = String(fields.unitCount).trim();
+    const unitCount = /^\d+$/.test(units) ? Number(units) : NaN;
     const payload = {
       name: fields.name,
       category: fields.category,
       location: fields.location,
       price: /^\d+$/.test(price) ? Number(price) : NaN,
+      ...(unitCount !== item?.unitCount && { unitCount }),
       description: fields.description,
       image: fields.image,
       included: String(fields.included ?? "").split(/\r?\n/).map((part) => part.trim()).filter(Boolean),
@@ -85,6 +88,8 @@ export function ProductEditor({ store, item, onSave, onCancel }: {
           maxLength={140} error={errors.location} required />
         <FormField label="Tarif per hari (Rp)" name="price" icon="card" inputMode="numeric" pattern="[0-9]*" maxLength={10}
           defaultValue={item?.price} error={errors.price} required />
+        <FormField label="Jumlah unit aktif" name="unitCount" icon="bag" type="number" min={0} max={maxUnitCount} step={1}
+          defaultValue={item?.unitCount ?? 1} error={errors.unitCount} required />
       </div>
       <FormField label="Alamat foto utama" name="image" icon="eye" defaultValue={item?.image} maxLength={500}
         hint="Gunakan aset katalog seperti /sewa-in/camera.webp atau URL foto publik Supabase proyek ini." error={errors.image} required />

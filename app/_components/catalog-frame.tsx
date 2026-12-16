@@ -16,6 +16,7 @@ type CatalogState = {
   showCatalog: (category: Category, query?: string) => void;
   clearSearch: () => void;
   user: Account | null;
+  hasRentalStore: boolean;
   sessionPending: boolean;
   sessionError: string;
   retrySession: () => void;
@@ -41,6 +42,7 @@ export function CatalogFrame({ children, helpTopics }: { children: ReactNode; he
   const [dialog, setDialog] = useState<DialogContent | null>(null);
   const [basket, setBasket] = useState<RentalItem[]>([]);
   const [user, setUser] = useState<Account | null>(null);
+  const [hasRentalStore, setHasRentalStore] = useState(false);
   const [sessionPending, setSessionPending] = useState(true);
   const [sessionError, setSessionError] = useState("");
   const [sessionAttempt, setSessionAttempt] = useState(0);
@@ -49,10 +51,11 @@ export function CatalogFrame({ children, helpTopics }: { children: ReactNode; he
 
   useEffect(() => {
     const controller = new AbortController();
-    requestApi<{ user: Account | null }>("/api/auth/session", "GET", undefined, controller.signal).then(({ user: account }) => {
+    requestApi<{ user: Account | null; hasRentalStore: boolean }>("/api/auth/session", "GET", undefined, controller.signal).then(({ user: account, hasRentalStore }) => {
       if (controller.signal.aborted) return;
       setSessionPending(false);
       setUser(account);
+      setHasRentalStore(hasRentalStore);
       if (!account) return;
       setBasketPending(true);
       requestApi<{ items: RentalItem[] }>("/api/keranjang", "GET", undefined, controller.signal)
@@ -111,6 +114,7 @@ export function CatalogFrame({ children, helpTopics }: { children: ReactNode; he
   async function signOut() {
     await requestApi("/api/auth/logout", "POST");
     setUser(null);
+    setHasRentalStore(false);
     setBasket([]);
     setBasketError("");
     setDialog(null);
@@ -123,7 +127,7 @@ export function CatalogFrame({ children, helpTopics }: { children: ReactNode; he
   }
 
   return (
-    <CatalogContext.Provider value={{ query, category, setCategory, showCatalog, clearSearch, user, sessionPending, sessionError, retrySession,
+    <CatalogContext.Provider value={{ query, category, setCategory, showCatalog, clearSearch, user, hasRentalStore, sessionPending, sessionError, retrySession,
       basketPending, addToBasket, refreshBasket, signOut }}>
       <a className="skip-link" href="#konten">Lewati ke konten</a>
       <SiteHeader searchValue={searchValue} onSearchChange={setSearchValue}

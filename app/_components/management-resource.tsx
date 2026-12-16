@@ -3,9 +3,9 @@
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { apiMessage } from "@/lib/api-client";
-import styles from "../admin.module.css";
+import styles from "@/app/admin/admin.module.css";
 
-export function useAdminResource<T>(load: (signal: AbortSignal) => Promise<T>) {
+export function useManagementResource<T>(load: (signal: AbortSignal) => Promise<T>) {
   const [data, setData] = useState<T | null>(null);
   const [error, setError] = useState("");
   const [attempt, setAttempt] = useState(0);
@@ -34,7 +34,7 @@ export function useAdminResource<T>(load: (signal: AbortSignal) => Promise<T>) {
   return { data, error, retry, setData };
 }
 
-export function AdminRequestState({ error, loading, onRetry }: { error: string; loading: string; onRetry: () => void }) {
+export function ManagementRequestState({ error, loading, onRetry }: { error: string; loading: string; onRetry: () => void }) {
   if (!error) return <p className={styles.notice} role="status">{loading}</p>;
   return (
     <div className={styles.notice}>

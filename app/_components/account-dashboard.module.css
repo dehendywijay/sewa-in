@@ -7,6 +7,8 @@
 .sections { display: grid; gap: 16px; }
 .list li { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding-block: 12px; border-bottom: 1px solid var(--card-border); }
 .list li:last-child { border-bottom: 0; }
+.list .orderRow { flex-wrap: wrap; }
+.orderActions { display: flex; align-items: start; flex-wrap: wrap; gap: 8px; }
 .list p { margin-top: 3px; color: var(--text-secondary); font-size: 0.87rem; }
 .title { font-weight: 750; text-decoration: underline; text-underline-offset: 3px; }
 .error { margin-bottom: 12px; color: #b42318; }

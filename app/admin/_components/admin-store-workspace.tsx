@@ -12,7 +12,8 @@ import { rupiah } from "@/lib/catalog/format";
 import type { RentalItem } from "@/lib/catalog/types";
 import type { ManagedRentalItem, ManagedRentalStore } from "@/lib/contracts";
 import styles from "../admin.module.css";
-import { AdminRequestState, useAdminResource } from "./admin-resource";
+import { ManagementRequestState, useManagementResource } from "@/app/_components/management-resource";
+import { ManagedOrders } from "@/app/_components/managed-orders";
 import { ProductEditor } from "./product-editor";
 import { StoreEditor } from "./store-editor";
 
@@ -29,7 +30,7 @@ export function AdminStoreWorkspace({ storeId }: { storeId: string }) {
     ]);
     return { store, items };
   }, [storeId]);
-  const { data, error, retry, setData } = useAdminResource(load);
+  const { data, error, retry, setData } = useManagementResource(load);
   const [filter, setFilter] = useState<ItemFilter>("Semua");
   const [editingStore, setEditingStore] = useState(false);
   const [editor, setEditor] = useState<{ item?: InventoryItem } | null>(null);
@@ -80,7 +81,7 @@ export function AdminStoreWorkspace({ storeId }: { storeId: string }) {
   }
 
   const backLink = <Link className={styles.back} href="/admin"><Icon name="arrowLeft" size={17} /> Semua toko</Link>;
-  if (!data) return <>{backLink}<AdminRequestState loading="Memuat toko dan daftar barang…" error={error} onRetry={retry} /></>;
+  if (!data) return <>{backLink}<ManagementRequestState loading="Memuat toko dan daftar barang…" error={error} onRetry={retry} /></>;
 
   const { store, items } = data;
   const entries = items.filter((item) => filter === "Semua" || (filter === "Aktif" ? !item.deletedAt : Boolean(item.deletedAt)));
@@ -90,7 +91,10 @@ export function AdminStoreWorkspace({ storeId }: { storeId: string }) {
       {backLink}
       <div className={styles.pageHeading}>
         <h1>{store.name}</h1>
-        <ButtonLink href={`/toko/${store.id}`} variant="outline">Lihat halaman toko <Icon name="arrow" size={17} /></ButtonLink>
+        <div className={styles.headerNav}>
+          <ButtonLink href="#pesanan-toko">Pesanan toko</ButtonLink>
+          <ButtonLink href={`/toko/${store.id}`} variant="outline">Lihat halaman toko <Icon name="arrow" size={17} /></ButtonLink>
+        </div>
       </div>
       {notice && <p className={styles.success} role="status">{notice}</p>}
       <section className={styles.panel} aria-labelledby="store-profile">
@@ -117,7 +121,7 @@ export function AdminStoreWorkspace({ storeId }: { storeId: string }) {
         {entries.length ? (
           <div className={styles.tableScroll}>
             <table className={styles.table} aria-label="Barang sewaan toko">
-              <thead><tr><th scope="col">Barang</th><th scope="col">Tarif per hari</th><th scope="col">Status</th><th scope="col">Aksi</th></tr></thead>
+              <thead><tr><th scope="col">Barang</th><th scope="col">Tarif per hari</th><th scope="col">Stok</th><th scope="col">Status</th><th scope="col">Aksi</th></tr></thead>
               <tbody>
                 {entries.map((item) => (
                   <tr key={item.id}>
@@ -130,6 +134,7 @@ export function AdminStoreWorkspace({ storeId }: { storeId: string }) {
                       </div>
                     </th>
                     <td>{rupiah.format(item.price)}</td>
+                    <td>{item.unitCount} unit</td>
                     <td><span className={styles.status} data-archived={Boolean(item.deletedAt)}>{item.deletedAt ? "Diarsipkan" : "Aktif"}</span></td>
                     <td>{item.deletedAt ? <span className={styles.muted}>—</span> : (
                       <div className={styles.rowActions}>
@@ -148,6 +153,7 @@ export function AdminStoreWorkspace({ storeId }: { storeId: string }) {
           </div>
         ) : <p className={styles.empty}>{filter === "Semua" ? "Toko ini belum punya barang sewaan." : `Belum ada barang berstatus ${filter.toLowerCase()}.`}</p>}
       </section>
+      <ManagedOrders scope="all" storeId={store.id} />
       {editingStore && <Modal title="Edit profil toko" onClose={() => setEditingStore(false)}>
         <StoreEditor store={store} onSave={saveProfile} onCancel={() => setEditingStore(false)} />
       </Modal>}

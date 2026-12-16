@@ -15,6 +15,7 @@ async function seedItems(tx, items, ownerId, storeId) {
       where: { id: item.id }, update: {},
       create: {
         ...item, ownerId, storeId, category: categoryId,
+        units: { create: { number: 1 } },
         gallery: { create: (gallery ?? []).map((photo, position) => ({ ...photo, position })) },
         reviews: { create: (reviews ?? []).map(({ id, rating, comment }) => ({ id, rating, comment, authorId: ownerId })) },
       },

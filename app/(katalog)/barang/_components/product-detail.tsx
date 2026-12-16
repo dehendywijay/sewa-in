@@ -116,6 +116,7 @@ export function ProductDetail({ item, policies }: { item: RentalItem; policies: 
             <div><dt>Kategori</dt><dd>{item.category}</dd></div>
             <div><dt>Lokasi</dt><dd>{item.location}</dd></div>
             <div><dt>Tarif sewa</dt><dd>{price} <small>/ hari</small></dd></div>
+            <div><dt>Jumlah unit</dt><dd>{item.unitCount} unit</dd></div>
           </dl>
           {item.included.length > 0 && (
             <>

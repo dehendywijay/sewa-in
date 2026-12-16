@@ -19,7 +19,11 @@ export default function AdminLayout({ children }: LayoutProps<"/admin">) {
             <Brand href="/admin" />
             <span>Panel admin</span>
           </div>
-          <Link href="/" className={styles.siteLink}>Lihat situs <Icon name="arrow" size={17} /></Link>
+          <nav className={styles.headerNav} aria-label="Navigasi admin">
+            <Link href="/admin" className={styles.siteLink}>Toko rental</Link>
+            <Link href="/admin/pesanan" className={styles.siteLink}>Pesanan</Link>
+            <Link href="/" className={styles.siteLink}>Lihat situs <Icon name="arrow" size={17} /></Link>
+          </nav>
         </div>
       </header>
       <main id="admin-content" tabIndex={-1} className={`site-shell ${styles.main}`}>

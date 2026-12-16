@@ -8,16 +8,17 @@ import { SectionPanel } from "@/components/ui/section-panel";
 import { apiMessage, requestApi } from "@/lib/api-client";
 import { rupiah } from "@/lib/catalog/format";
 import type { Conversation, Order } from "@/lib/contracts";
+import { orderStatusLabels } from "@/lib/order-status";
 import { ChatThread } from "./chat-thread";
 import { useCatalog } from "./catalog-frame";
+import { OrderPaymentActions } from "./order-payment-actions";
 import styles from "./account-dashboard.module.css";
 
-const statusLabels = { PENDING_PAYMENT: "Menunggu pembayaran", CANCELLED: "Dibatalkan", EXPIRED: "Kedaluwarsa" };
 const day = new Intl.DateTimeFormat("id-ID", { dateStyle: "medium", timeZone: "UTC" });
 const expiry = new Intl.DateTimeFormat("id-ID", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Jakarta" });
 
 export function AccountDashboard() {
-  const { user, sessionPending, sessionError, retrySession, basketPending, signOut } = useCatalog();
+  const { user, hasRentalStore, sessionPending, sessionError, retrySession, basketPending, signOut } = useCatalog();
   const [orders, setOrders] = useState<Order[] | null>(null);
   const [conversations, setConversations] = useState<Conversation[] | null>(null);
   const [chat, setChat] = useState<Conversation | null>(null);
@@ -29,26 +30,43 @@ export function AccountDashboard() {
   useEffect(() => {
     if (!userId) return;
     const controller = new AbortController();
-    const load = () => Promise.all([
-      requestApi<{ orders: Order[] }>("/api/pemesanan", "GET", undefined, controller.signal),
-      requestApi<{ conversations: Conversation[] }>("/api/chat", "GET", undefined, controller.signal),
-    ]).then(([orderList, inbox]) => {
-      if (controller.signal.aborted) return;
-      setOrders(orderList.orders);
-      setConversations(inbox.conversations);
-    }).catch((failure) => { if (!controller.signal.aborted) setError(apiMessage(failure)); });
-    void load();
-    const timer = window.setInterval(load, 30_000);
+    const query = new URLSearchParams(window.location.search);
+    const returnedId = query.get("payment") ?? query.get("order_id")?.replace(/^sewa-/, "");
+    const handleError = (failure: unknown) => { if (!controller.signal.aborted) setError(apiMessage(failure)); };
+    const load = (fromPayment = false) => {
+      void requestApi<{ orders: Order[] }>("/api/pemesanan", "GET", undefined, controller.signal)
+        .then(async ({ orders: loaded }) => {
+          if (controller.signal.aborted) return;
+          setOrders(loaded);
+          const returned = fromPayment && loaded.find(({ id }) => id === returnedId);
+          if (!returned || returned.status !== "PENDING_PAYMENT" || !returned.hasPaymentSession) return;
+          const { order } = await requestApi<{ order: Order }>(
+            `/api/pemesanan/${returned.id}/pembayaran`, "PATCH", undefined, controller.signal,
+          );
+          if (!controller.signal.aborted) {
+            setOrders((current) => current?.map((entry) => entry.id === order.id ? order : entry) ?? null);
+          }
+        }).catch(handleError);
+      void requestApi<{ conversations: Conversation[] }>("/api/chat", "GET", undefined, controller.signal)
+        .then(({ conversations }) => { if (!controller.signal.aborted) setConversations(conversations); })
+        .catch(handleError);
+    };
+    load(true);
+    const timer = window.setInterval(() => load(), 30_000);
     return () => { controller.abort(); window.clearInterval(timer); };
   }, [userId]);
+
+  function updateOrder(order: Order) {
+    setOrders((current) => current?.map((item) => item.id === order.id ? order : item) ?? null);
+  }
 
   async function cancelOrder() {
     if (!cancel || pending) return;
     setPending(true);
     setError("");
     try {
-      await requestApi(`/api/pemesanan/${cancel.id}`, "PATCH");
-      setOrders((current) => current?.map((item) => item.id === cancel.id ? { ...item, status: "CANCELLED" } : item) ?? null);
+      const { order } = await requestApi<{ order: Order }>(`/api/pemesanan/${cancel.id}`, "PATCH");
+      updateOrder(order);
       setCancel(null);
     } catch (failure) { setError(apiMessage(failure)); }
     finally { setPending(false); }
@@ -68,6 +86,7 @@ export function AccountDashboard() {
         <h1>Akun saya</h1>
         {user && <div className={styles.actions}>
           {user.role === "ADMIN" && <ButtonLink href="/admin" prefetch={false}>Panel admin</ButtonLink>}
+          {hasRentalStore && <ButtonLink href="/mitra" prefetch={false}>Dashboard mitra</ButtonLink>}
           <Button variant="outline" disabled={pending || basketPending} onClick={logout}>Keluar</Button>
         </div>}
       </div>
@@ -80,14 +99,17 @@ export function AccountDashboard() {
           <div className={styles.sections}>
             <SectionPanel id="pesanan" title="Pesanan">
               {orders?.length ? <ul className={styles.list}>{orders.map((order) => (
-                <li key={order.id}>
+                <li key={order.id} className={styles.orderRow}>
                   <div>
                     <Link className={styles.title} href={`/barang/${order.item.id}`}>{order.item.name}</Link>
                     <p>{day.format(new Date(order.startDate))} – {day.format(new Date(order.returnDate))}</p>
-                    <p>{statusLabels[order.status]} · {rupiah.format(order.total)}</p>
-                    {order.status === "PENDING_PAYMENT" && <p>Batas pemesanan {expiry.format(new Date(order.expiresAt))} WIB</p>}
+                    <p aria-live="polite">{orderStatusLabels[order.status]} · {rupiah.format(order.total)}</p>
+                    {order.canCancel && <p>Jadwal ditahan hingga {expiry.format(new Date(order.expiresAt))} WIB</p>}
                   </div>
-                  {order.status === "PENDING_PAYMENT" && <Button variant="outline" onClick={() => setCancel(order)}>Batalkan</Button>}
+                  <div className={styles.orderActions}>
+                    <OrderPaymentActions order={order} onUpdate={updateOrder} />
+                    {order.canCancel && <Button variant="outline" onClick={() => setCancel(order)}>Batalkan</Button>}
+                  </div>
                 </li>
               ))}</ul> : <p>{orders ? "Belum ada pesanan." : "Memuat pesanan…"}</p>}
             </SectionPanel>

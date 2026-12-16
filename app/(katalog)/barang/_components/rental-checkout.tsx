@@ -1,25 +1,36 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useId, useRef, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { useCatalog } from "@/app/_components/catalog-frame";
+import { OrderPaymentActions } from "@/app/_components/order-payment-actions";
 import { Button, ButtonLink } from "@/components/ui/button";
+import { CalendarDateField } from "@/components/ui/calendar-date-field";
 import { FormField, FormSelect, FormTextarea } from "@/components/ui/form-field";
 import { Icon } from "@/components/ui/icon";
 import { Modal } from "@/components/ui/modal";
 import { SectionPanel } from "@/components/ui/section-panel";
+import { addCalendarDays, lastCalendarDate } from "@/lib/calendar-dates";
 import { rupiah } from "@/lib/catalog/format";
 import type { RentalCheckoutOptions, RentalItem } from "@/lib/catalog/types";
 import { apiMessage, ClientApiError, requestApi } from "@/lib/api-client";
 import type { Order, RentalQuote } from "@/lib/contracts";
-import { fieldErrors, formStrings, limits, rentalDays, rentalFormSchema, rentalSelectionSchema, todayInJakarta } from "@/lib/validation";
+import { orderStatusLabels } from "@/lib/order-status";
+import { fieldErrors, formStrings, limits, maxRentalDays, rentalDays, rentalFormSchema, rentalQuoteSchema, todayInJakarta } from "@/lib/validation";
 import styles from "./rental-checkout.module.css";
 
-const maxDate = "9999-12-31";
 const dateDisplay = new Intl.DateTimeFormat("id-ID", { dateStyle: "long", timeZone: "UTC" });
 
 type Selection = { startDate: string; returnDate: string; service: string };
 type QuoteResult = { url: string; quote: RentalQuote; error?: never } | { url: string; quote?: never; error: string };
+
+async function loadCalendarDates(itemId: string, month: string, signal: AbortSignal, startDate?: string) {
+  const query = new URLSearchParams({ month, ...(startDate ? { startDate } : {}) });
+  const { availableDates } = await requestApi<{ availableDates: string[] }>(
+    `/api/barang/${itemId}/ketersediaan/kalender?${query}`, "GET", undefined, signal,
+  );
+  return availableDates;
+}
 
 function ScheduleDate({ label, value }: { label: string; value: string }) {
   const date = new Date(value);
@@ -48,9 +59,10 @@ export function RentalCheckout({ item, options }: { item: RentalItem; options: R
   const [quoteAttempt, setQuoteAttempt] = useState(0);
 
   const service = options.services.find(({ value }) => value === selection.service);
-  const validSelection = rentalSelectionSchema.safeParse(selection);
+  const query = { startDate: selection.startDate, returnDate: selection.returnDate, ...(service && { service: service.value }) };
+  const validSelection = rentalQuoteSchema.safeParse(query);
   const quoteUrl = validSelection.success
-    ? `/api/barang/${item.id}/ketersediaan?${new URLSearchParams(validSelection.data)}` : null;
+    ? `/api/barang/${item.id}/ketersediaan?${new URLSearchParams(query)}` : null;
   const currentQuoteResult = quoteResult?.url === quoteUrl ? quoteResult : null;
   const quote = currentQuoteResult?.quote;
   const checking = Boolean(quoteUrl && !currentQuoteResult);
@@ -60,6 +72,10 @@ export function RentalCheckout({ item, options }: { item: RentalItem; options: R
   const total = order?.total ?? quote?.total;
   const orderId = order?.id;
   const today = todayInJakarta();
+  const loadStartDates = useCallback((month: string, signal: AbortSignal) => loadCalendarDates(item.id, month, signal), [item.id]);
+  const loadReturnDates = useCallback((month: string, signal: AbortSignal) => (
+    loadCalendarDates(item.id, month, signal, selection.startDate)
+  ), [item.id, selection.startDate]);
 
   useEffect(() => {
     if (!quoteUrl || orderId) return;
@@ -72,27 +88,49 @@ export function RentalCheckout({ item, options }: { item: RentalItem; options: R
     return () => { controller.abort(); window.clearTimeout(timer); };
   }, [quoteUrl, orderId, quoteAttempt]);
 
+  useEffect(() => {
+    if (!quoteUrl || orderId) return;
+    function refreshWhenFocused() {
+      setQuoteResult(null);
+      setQuoteAttempt((attempt) => attempt + 1);
+    }
+    window.addEventListener("focus", refreshWhenFocused);
+    return () => window.removeEventListener("focus", refreshWhenFocused);
+  }, [quoteUrl, orderId]);
+
   function retryQuote() {
     setQuoteResult(null);
     setQuoteAttempt((attempt) => attempt + 1);
   }
 
-  function editField(event: FormEvent<HTMLFormElement>) {
-    const field = event.target;
-    if (!(field instanceof HTMLInputElement || field instanceof HTMLSelectElement || field instanceof HTMLTextAreaElement)) return;
-
+  function resetFieldFeedback(name: string) {
     setValidated(false);
     setOrder(null);
     setSubmitError("");
     requestId.current = null;
-    if (field.name === "startDate" || field.name === "returnDate" || field.name === "service") retryQuote();
+    if (name === "startDate" || name === "returnDate" || name === "service") retryQuote();
     setErrors((current) => {
-      if (!current[field.name] && !(field.name === "startDate" && current.returnDate)) return current;
+      if (!current[name] && !(name === "startDate" && current.returnDate)) return current;
       const next = { ...current };
-      delete next[field.name];
-      if (field.name === "startDate") delete next.returnDate;
+      delete next[name];
+      if (name === "startDate") delete next.returnDate;
       return next;
     });
+  }
+
+  function selectRentalDate(field: "startDate" | "returnDate", date: string) {
+    if (selection[field] === date) return;
+    setSelection((current) => field === "startDate"
+      ? { ...current, startDate: date, returnDate: "" }
+      : { ...current, returnDate: date });
+    resetFieldFeedback(field);
+  }
+
+  function editField(event: FormEvent<HTMLFormElement>) {
+    const field = event.target;
+    if (field instanceof HTMLInputElement || field instanceof HTMLSelectElement || field instanceof HTMLTextAreaElement) {
+      resetFieldFeedback(field.name);
+    }
   }
 
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -106,7 +144,7 @@ export function RentalCheckout({ item, options }: { item: RentalItem; options: R
       const invalid = fieldErrors(result.error);
       setErrors(invalid);
       setValidated(false);
-      requestAnimationFrame(() => form.querySelector<HTMLElement>("[aria-invalid=true]")?.focus());
+      requestAnimationFrame(() => form.querySelector<HTMLElement>("[aria-invalid=true], button[data-invalid=true]")?.focus());
       return;
     }
 
@@ -145,7 +183,7 @@ export function RentalCheckout({ item, options }: { item: RentalItem; options: R
               <Button variant="outline" onClick={retrySession}>Coba lagi</Button>
             </div>
           ) : !user && <p className={styles.previewNote}><Icon name="info" size={18} /><span><Link className="underline" href={{ pathname: "/login", query: { next: `/barang/${item.id}/pembayaran` } }}>Masuk</Link> sebelum membuat pesanan.</span></p>}
-          <form id={formId} method="post" noValidate onSubmit={submit} onInput={editField}>
+          <form id={formId} method="post" noValidate onSubmit={submit} onChange={editField}>
             <div className={styles.formColumns}>
               <div className={styles.fields}>
                 <h3>Informasi pelanggan</h3>
@@ -162,12 +200,20 @@ export function RentalCheckout({ item, options }: { item: RentalItem; options: R
                 <FormField name="email" label="Email (opsional)" icon="mail" type="email" placeholder="nama@email.com" autoComplete="email" maxLength={limits.email} error={errors.email} />
                 <FormTextarea name="address" label="Alamat lengkap" icon="pin" placeholder="Nama jalan, nomor, dan kota" rows={2} autoComplete="street-address" maxLength={limits.address} error={errors.address} required />
                 <h3>Informasi penyewaan</h3>
-                <FormField name="startDate" label="Tanggal mulai sewa" icon="calendar" type="date" min={today} max={maxDate} value={selection.startDate}
-                  onChange={({ target }) => setSelection((current) => ({ ...current, startDate: target.value }))} error={errors.startDate} required />
-                <FormField name="returnDate" label="Tanggal pengembalian" icon="calendar" type="date" max={maxDate} min={selection.startDate || undefined} value={selection.returnDate}
-                  onChange={({ target }) => setSelection((current) => ({ ...current, returnDate: target.value }))} error={errors.returnDate} required />
+                <CalendarDateField name="startDate" label="Tanggal mulai sewa" min={today} max={addCalendarDays(lastCalendarDate, -1)}
+                  value={selection.startDate} loadDates={loadStartDates} onSelect={(date) => selectRentalDate("startDate", date)}
+                  error={errors.startDate} disabled={pending} />
+                <CalendarDateField name="returnDate" label="Tanggal pengembalian"
+                  min={selection.startDate ? addCalendarDays(selection.startDate, 1) : today}
+                  max={selection.startDate ? addCalendarDays(selection.startDate, maxRentalDays) : lastCalendarDate}
+                  value={selection.returnDate} loadDates={loadReturnDates} onSelect={(date) => selectRentalDate("returnDate", date)}
+                  error={errors.returnDate} hint={selection.startDate ? undefined : "Pilih tanggal mulai sewa dulu."}
+                  disabled={pending || !selection.startDate} />
                 <FormSelect name="service" label="Pilihan layanan" icon="bag" prompt="Pilih layanan" options={options.services} value={selection.service}
-                  onChange={({ target }) => setSelection((current) => ({ ...current, service: target.value }))} error={errors.service} required />
+                  onChange={(event) => {
+                    const service = event.currentTarget.value;
+                    setSelection((current) => ({ ...current, service }));
+                  }} error={errors.service} required />
               </div>
             </div>
             <div className={styles.formActions}>
@@ -192,20 +238,20 @@ export function RentalCheckout({ item, options }: { item: RentalItem; options: R
             <p className={styles.duration}>{days ? `${days} hari sewa` : "Pilih tanggal untuk menghitung durasi sewa."}</p>
             <p className={styles.availability} role="status" data-unavailable={unavailable && !order}>
               {order ? "Pesanan sudah dibuat." : checking ? "Mengecek ketersediaan…" : currentQuoteResult?.error
-                ?? (quote ? (unavailable ? "Barang sedang dipesan untuk tanggal ini." : "Barang tersedia untuk tanggal ini.") : "")}
+                ?? (quote ? (unavailable ? "Tidak ada unit tersedia untuk tanggal ini." : `${quote.availableUnits} unit tersedia untuk tanggal ini.`) : "")}
             </p>
             {currentQuoteResult?.error && <Button variant="outline" onClick={retryQuote}>Cek lagi</Button>}
           </SectionPanel>
           <SectionPanel id="harga-detail" title="Harga Detail">
             <dl className={styles.prices}>
               <div><dt>{item.name}{days > 0 && ` × ${days} hari`}<small>{rupiah.format(dailyPrice)} / hari</small></dt><dd>{quote ? rupiah.format(quote.subtotal) : "—"}</dd></div>
-              <div><dt>{service?.label ?? "Biaya layanan"}</dt><dd>{quote ? rupiah.format(quote.serviceFee) : "—"}</dd></div>
+              <div><dt>{service?.label ?? "Biaya layanan"}</dt><dd>{quote?.serviceFee != null ? rupiah.format(quote.serviceFee) : "—"}</dd></div>
               <div><dt>Pajak</dt><dd>{quote ? rupiah.format(quote.tax) : "—"}</dd></div>
-              <div className={styles.total}><dt>Total bayar</dt><dd aria-live="polite">{total !== undefined ? rupiah.format(total) : "—"}</dd></div>
+              <div className={styles.total}><dt>Total bayar</dt><dd aria-live="polite">{total != null ? rupiah.format(total) : "—"}</dd></div>
             </dl>
             <Button className={styles.payButton} variant="secondary" type="submit" form={formId} value="payment"
-              disabled={!user || pending || (!order && (checking || unavailable || Boolean(currentQuoteResult?.error)))}>
-              {pending ? "Memproses…" : "Buat pesanan"} <Icon name="arrow" size={18} />
+              disabled={!user || pending || (!order && (!service || quote?.available !== true || total == null))}>
+              {pending ? "Memproses…" : order ? "Buka pesanan" : "Buat pesanan"} <Icon name="arrow" size={18} />
             </Button>
             {submitError && <p className={styles.submitError} role="alert">{submitError}</p>}
           </SectionPanel>
@@ -217,8 +263,9 @@ export function RentalCheckout({ item, options }: { item: RentalItem; options: R
           <div className={styles.paymentPreview}>
             <p>{order.item.name} · {days} hari sewa</p>
             <strong>{rupiah.format(order.total)}</strong>
-            <p className={styles.previewText}>Menunggu pembayaran. Buka halaman akun untuk melihat status pesanan.</p>
-            <ButtonLink variant="secondary" href="/akun" onClick={() => setShowOrder(false)}>Lihat pesanan</ButtonLink>
+            <p className={styles.previewText} aria-live="polite">{orderStatusLabels[order.status]}</p>
+            <OrderPaymentActions order={order} onUpdate={setOrder} />
+            <ButtonLink variant="outline" href="/akun" onClick={() => setShowOrder(false)}>Lihat pesanan</ButtonLink>
           </div>
         </Modal>
       )}
