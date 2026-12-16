@@ -12,6 +12,7 @@ import { unitServiceSchema } from "@/lib/catalog/unit-input";
 import type { ManagedRentalItem, ManagedRentalUnit, UnitServiceBlock } from "@/lib/contracts";
 import { fieldErrors, formStrings, todayInJakarta } from "@/lib/validation";
 import partnerStyles from "../partner.module.css";
+import { PartnerProductPhotos } from "./partner-product-photos";
 
 const day = new Intl.DateTimeFormat("id-ID", { dateStyle: "medium", timeZone: "UTC" });
 
@@ -29,7 +30,7 @@ function serviceDates(block: UnitServiceBlock) {
 }
 
 export function PartnerInventory({ store }: { store: RentalStoreSummary }) {
-  const { data, error, retry } = useManagementResource(loadListings);
+  const { data, error, retry, setData } = useManagementResource(loadListings);
   const [selection, setSelection] = useState("");
   const listings = data?.items.filter((item) => !item.deletedAt && item.store.id === store.id) ?? [];
   const listing = listings.find(({ id }) => id === selection) ?? listings[0];
@@ -51,6 +52,11 @@ export function PartnerInventory({ store }: { store: RentalStoreSummary }) {
               </div>
             </section>
             <UnitInventory key={listing.id} listing={listing} />
+            <PartnerProductPhotos key={"photos-" + listing.id} listing={listing} onSaved={(photos) => {
+              setData((current) => current && {
+                items: current.items.map((item) => item.id === listing.id ? { ...item, ...photos } : item),
+              });
+            }} />
           </>
         ) : <p className={styles.notice}>Belum ada listing aktif di toko ini.</p>}
     </>

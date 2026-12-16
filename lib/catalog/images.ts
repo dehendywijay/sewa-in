@@ -1,4 +1,5 @@
-export const publicProductPhotoPath = "/storage/v1/object/public/product-photos/";
+export const productPhotoBucket = "product-photos";
+export const publicProductPhotoPath = "/storage/v1/object/public/" + productPhotoBucket + "/";
 const imageExtension = /\.(?:avif|gif|jpe?g|png|webp)$/i;
 
 export function productStorageImage(value: string) {

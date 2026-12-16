@@ -3,9 +3,12 @@ export class ClientApiError extends Error {
 }
 
 export async function requestApi<T>(url: string, method = "GET", payload?: unknown, signal?: AbortSignal): Promise<T> {
+  const form = payload instanceof FormData;
   const response = await fetch(url, {
     method, cache: "no-store", signal,
-    ...(method !== "GET" ? { headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload ?? {}) } : {}),
+    ...(method !== "GET" && (form ? { body: payload } : {
+      headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload ?? {}),
+    })),
   });
   if (response.status === 204) return undefined as T;
   const data = await response.json().catch(() => null);

@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { storeIdSchema } from "../validation";
 import { productStorageImage } from "./images";
+import { galleryAltSchema, maxGalleryPhotos } from "./photo-input";
 import { categoryLabels } from "./types";
 
 type CategoryCode = keyof typeof categoryLabels;
@@ -27,8 +28,8 @@ export const createProductSchema = z.strictObject({
   keywords: z.string().trim().max(200, "Kata kunci terlalu panjang.").nullable().optional(),
   gallery: z.array(z.strictObject({
     src: image,
-    alt: z.string().trim().min(1, "Isi deskripsi foto.").max(120, "Deskripsi foto terlalu panjang."),
-  })).max(6, "Galeri maksimal 6 foto.").optional(),
+    alt: galleryAltSchema,
+  })).max(maxGalleryPhotos, "Galeri maksimal 6 foto.").optional(),
 });
 
 export const updateProductSchema = createProductSchema.partial()

@@ -8,3 +8,40 @@
 .serviceDates { white-space: nowrap; }
 .unitStatus[data-state="active"] { background: #dcfce7; color: #14532d; }
 .unitStatus[data-state="service"] { background: #fef3c7; color: #854d0e; }
+
+.productPhotoGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr);
+  gap: 24px;
+  margin-top: 16px;
+}
+
+.productPhotoSection,
+.photoUploadForm {
+  display: grid;
+  align-content: start;
+  gap: 12px;
+}
+
+.photoUploadForm > button { justify-self: start; }
+.productCover,
+.productGallery li {
+  position: relative;
+  overflow: hidden;
+  border-radius: 10px;
+  background: #f1f5f9;
+}
+
+.productCover { aspect-ratio: 3 / 2; max-width: 340px; }
+.productCover img,
+.productGallery img { object-fit: cover; }
+.productGallery {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(75px, 112px));
+  gap: 8px;
+}
+.productGallery li { aspect-ratio: 1; }
+
+@media (max-width: 720px) {
+  .productPhotoGrid { grid-template-columns: 1fr; }
+}

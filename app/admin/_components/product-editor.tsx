@@ -4,6 +4,7 @@ import { useRef, useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { FormField, FormSelect, FormTextarea } from "@/components/ui/form-field";
 import { apiMessage, ClientApiError, requestApi } from "@/lib/api-client";
+import { maxGalleryPhotos } from "@/lib/catalog/photo-input";
 import { createProductSchema, maxUnitCount } from "@/lib/catalog/product-input";
 import { categoryLabels, type ProductPhoto, type RentalItem } from "@/lib/catalog/types";
 import type { ManagedRentalStore } from "@/lib/contracts";
@@ -112,7 +113,7 @@ export function ProductEditor({ store, item, onSave, onCancel }: {
           </div>
         ))}
         {errors.gallery && <p className={styles.error} role="alert">{errors.gallery}</p>}
-        <Button variant="outline" disabled={pending || photos.length >= 6} onClick={addPhoto}>Tambah foto</Button>
+        <Button variant="outline" disabled={pending || photos.length >= maxGalleryPhotos} onClick={addPhoto}>Tambah foto</Button>
       </fieldset>
       {message && <p className={styles.error} role="alert">{message}</p>}
       <div className={styles.formActions}>

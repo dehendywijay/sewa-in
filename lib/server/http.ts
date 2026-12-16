@@ -51,6 +51,12 @@ export async function jsonBody(request: Request) {
   if (request.headers.get("content-type")?.split(";")[0].trim().toLowerCase() !== "application/json") {
     throw new ApiError(415, "Gunakan format JSON.");
   }
+  const bytes = await readBody(request, 8192);
+  try { return JSON.parse(bytes.toString("utf8")) as unknown; }
+  catch { throw new ApiError(400, "Data JSON tidak valid."); }
+}
+
+export async function readBody(request: Request, maxBytes: number) {
   const reader = request.body?.getReader();
   if (!reader) throw new ApiError(400, "Data permintaan kosong.");
 
@@ -60,12 +66,11 @@ export async function jsonBody(request: Request) {
     const { done, value } = await reader.read();
     if (done) break;
     size += value.length;
-    if (size > 8192) {
+    if (size > maxBytes) {
       await reader.cancel();
       throw new ApiError(413, "Data permintaan terlalu besar.");
     }
     parts.push(value);
   }
-  try { return JSON.parse(Buffer.concat(parts).toString("utf8")) as unknown; }
-  catch { throw new ApiError(400, "Data JSON tidak valid."); }
+  return Buffer.concat(parts, size);
 }
