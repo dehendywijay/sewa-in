@@ -15,7 +15,7 @@ import { availableUnitsWhere, lockRentalListing, overlappingReservedOrders } fro
 const orderItem = { rentalItem: { select: { id: true, name: true } } } as const;
 const managedOrder = {
   user: { select: { name: true } },
-  rentalItem: { select: { ...orderItem.rentalItem.select, store: { select: { id: true, name: true } } } },
+  rentalItem: { select: { ...orderItem.rentalItem.select, image: true, store: { select: { id: true, name: true } } } },
   rentalUnit: { select: { number: true } },
 } as const;
 const holdMinutes = 30;
@@ -55,8 +55,10 @@ export async function getOrder(userId: string, id: string) {
 }
 
 function managedOrderDto(row: Prisma.RentalOrderGetPayload<{ include: typeof managedOrder }>): ManagedOrder {
+  const order = orderDto(row);
   return {
-    ...orderDto(row), renter: row.user, store: row.rentalItem.store, unitNumber: row.rentalUnit.number,
+    ...order, item: { ...order.item, image: row.rentalItem.image },
+    renter: row.user, store: row.rentalItem.store, unitNumber: row.rentalUnit.number,
     createdAt: row.createdAt.toISOString(), paidAt: row.paidAt?.toISOString() ?? null,
     service: row.service, dailyPrice: row.dailyPrice, serviceFee: row.serviceFee, tax: row.tax,
     handedOverAt: row.handedOverAt?.toISOString() ?? null, returnedAt: row.returnedAt?.toISOString() ?? null,

@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useState, type FormEvent } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { FormField, FormSelect } from "@/components/ui/form-field";
@@ -147,10 +148,17 @@ export function ManagedOrders({ scope, storeId }: { scope: "all" | "store"; stor
                   const target = order.status === "PAID" || order.status === "IN_RENTAL" ? nextAction[order.status] : null;
                   return <tr key={order.id}>
                     <th scope="row">
-                      {order.item.name}
-                      {scope === "all" && !storeId && <Link href={`/admin/toko/${order.store.id}#pesanan-toko`} className={`${styles.rowTitle} ${styles.muted}`}>{order.store.name}</Link>}
-                      <span className={styles.muted}>Unit {order.unitNumber}</span>
-                      <span className={`${styles.muted} ${styles.orderCode}`}>{order.id}</span>
+                      <div className={admin ? dashboard.itemTitle : undefined}>
+                        {admin && order.item.image && (
+                          <Image className={styles.thumbnail} src={order.item.image} alt="" width={54} height={42} />
+                        )}
+                        <div>
+                          {order.item.name}
+                          {admin && !storeId && <Link href={`/admin/toko/${order.store.id}#pesanan-toko`} className={`${styles.rowTitle} ${styles.muted}`}>{order.store.name}</Link>}
+                          <span className={styles.muted}>Unit {order.unitNumber}</span>
+                          <span className={`${styles.muted} ${styles.orderCode}`}>{order.id}</span>
+                        </div>
+                      </div>
                     </th>
                     <td data-label="Penyewa">{order.renter.name}</td>
                     <td data-label="Jadwal"><div>

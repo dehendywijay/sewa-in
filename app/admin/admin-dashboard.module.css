@@ -99,6 +99,7 @@
 .toolbar :global(.button) { min-height: 49px; }
 .results { margin-bottom: 13px; color: var(--text-secondary); font-size: 0.84rem; }
 .itemTitle { display: flex; align-items: center; gap: 10px; }
+.itemTitle > div { min-width: 0; }
 .tableWrap { border: 1px solid var(--card-border); border-radius: 11px; }
 .tableWrap thead { background: #edf3fa; }
 .tableWrap tbody tr:hover { background: #f9fbfe; }

@@ -22,6 +22,7 @@ export type Order = {
   canCancel: boolean; canPay: boolean; hasPaymentSession: boolean;
 };
 export type ManagedOrder = Order & {
+  item: Order["item"] & { image: string };
   renter: { name: string };
   store: RentalStoreSummary;
   unitNumber: number;
