@@ -84,7 +84,17 @@ export function formStrings(form: HTMLFormElement) {
   return Object.fromEntries(new FormData(form).entries());
 }
 
+export function paymentReturnOrderId(payment: unknown, orderId: unknown) {
+  const candidate = payment ?? (typeof orderId === "string" ? orderId.replace(/^sewa-/, "") : null);
+  const id = itemIdSchema.safeParse(candidate);
+  return id.success ? id.data : null;
+}
+
 export function accountReturnPath(path: string | null) {
+  const paymentPrefix = "/akun?payment=";
+  if (path?.startsWith(paymentPrefix)) {
+    return paymentReturnOrderId(path.slice(paymentPrefix.length), null) ? path : "/";
+  }
   return path && (
     path === "/akun" || path === "/admin" || path === "/admin/pesanan" || path === "/mitra" || path === "/mitra/pesanan" ||
     /^\/admin\/toko\/[a-z0-9-]{1,64}$/.test(path) ||

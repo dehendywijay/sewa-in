@@ -1,13 +1,11 @@
-import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { ButtonLink } from "@/components/ui/button";
-import { currentUser } from "@/lib/server/auth";
+import { requirePageUser } from "@/lib/server/auth";
 import styles from "../admin.module.css";
 
 export async function adminPageUser(returnPath: string) {
   await connection();
-  const user = await currentUser();
-  if (!user) redirect(`/login?next=${encodeURIComponent(returnPath)}`);
+  const user = await requirePageUser(returnPath);
   return user.role === "ADMIN" ? user : null;
 }
 

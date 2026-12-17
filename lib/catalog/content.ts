@@ -2,7 +2,7 @@ import type { CatalogBanner, HelpTopic, RentalCheckoutOptions, RentalPolicy, Ren
 
 const mainBanner: CatalogBanner = {
   title: "Temukan toko rental pilihanmu.",
-  description: "Cari toko atau barang sewaan, lalu lihat katalog dari penyedia yang kamu pilih.",
+  description: "Cari barang sewaan atau jelajahi katalog toko rental.",
   image: "/sewa-in/hero.webp",
 };
 

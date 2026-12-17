@@ -8,6 +8,7 @@ import { OrderDetails } from "@/components/ui/order-details";
 import { SectionPanel } from "@/components/ui/section-panel";
 import { apiMessage, requestApi } from "@/lib/api-client";
 import type { Conversation, Order } from "@/lib/contracts";
+import { paymentReturnOrderId } from "@/lib/validation";
 import { AccountOrderCard } from "./account-order-card";
 import { ChatThread } from "./chat-thread";
 import { useCatalog } from "./catalog-frame";
@@ -36,7 +37,7 @@ export function AccountDashboard() {
     if (!userId) return;
     const controller = new AbortController();
     const query = new URLSearchParams(window.location.search);
-    const returnedId = query.get("payment") ?? query.get("order_id")?.replace(/^sewa-/, "");
+    const returnedId = paymentReturnOrderId(query.get("payment"), query.get("order_id"));
     const handleError = (failure: unknown) => { if (!controller.signal.aborted) setError(apiMessage(failure)); };
     const load = (fromPayment = false) => {
       void requestApi<{ orders: Order[] }>("/api/pemesanan", "GET", undefined, controller.signal)

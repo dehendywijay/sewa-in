@@ -12,9 +12,9 @@ export function PATCH(
   { params }: RouteContext<"/api/pemesanan/[id]">,
 ) {
   return api(async () => {
+    const user = await requireUser();
     const { status } = orderAction.parse(await body(request));
     const id = itemIdSchema.parse((await params).id);
-    const user = await requireUser();
     if (status) {
       return json({ order: await handoverOrder(user, id, status) });
     }

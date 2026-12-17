@@ -1,6 +1,7 @@
 import "server-only";
 import { createHash, randomBytes, scrypt, timingSafeEqual } from "node:crypto";
 import { cookies } from "next/headers";
+import { redirect } from "next/navigation";
 import { db } from "./db";
 import { ApiError, applicationOrigin } from "./http";
 
@@ -66,6 +67,12 @@ export async function currentUser() {
 export async function requireUser() {
   const user = await currentUser();
   if (!user) throw new ApiError(401, "Masuk untuk melanjutkan.");
+  return user;
+}
+
+export async function requirePageUser(returnPath: string) {
+  const user = await currentUser();
+  if (!user) redirect(`/login?next=${encodeURIComponent(returnPath)}`);
   return user;
 }
 

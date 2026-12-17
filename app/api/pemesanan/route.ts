@@ -24,8 +24,8 @@ export async function GET(request: Request) {
 
 export function POST(request: Request) {
   return api(async () => {
-    const input = createOrderSchema.parse(await body(request));
     const user = await requireUser();
+    const input = createOrderSchema.parse(await body(request));
     const { order, created } = await createOrder(user.id, input);
     return json({ order }, created ? 201 : 200);
   });

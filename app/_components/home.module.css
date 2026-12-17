@@ -92,14 +92,14 @@
 
 .sections { padding-block: clamp(28px, 3.3vw, 52px); }
 
-.storeGrid {
+.catalogGrid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 254px), 1fr));
   gap: clamp(12px, 1.7vw, 22px);
 }
 
-.storeGrid li { min-width: 0; }
-.storeGrid :global(.media-card__picture) { aspect-ratio: 16 / 10; }
+.catalogGrid li { min-width: 0; }
+.catalogGrid :global(.media-card__picture) { aspect-ratio: 16 / 10; }
 .searchSummary {
   display: flex;
   flex-wrap: wrap;
@@ -111,6 +111,7 @@
 }
 
 .searchSummary button { display: inline-flex; align-items: center; gap: 4px; color: var(--text-primary); text-decoration: underline; }
+.searchSummary span { overflow-wrap: anywhere; }
 .emptyState { display: grid; justify-items: center; gap: 8px; padding: 30px 14px 24px; text-align: center; }
 .emptyState h3 { font-size: 1.15rem; font-weight: 750; }
 .emptyState p { margin-bottom: 8px; color: var(--text-secondary); }
