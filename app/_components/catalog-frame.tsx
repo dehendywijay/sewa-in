@@ -132,6 +132,7 @@ export function CatalogFrame({ children, helpTopics }: { children: ReactNode; he
       <a className="skip-link" href="#konten">Lewati ke konten</a>
       <SiteHeader searchValue={searchValue} onSearchChange={setSearchValue}
         onSearch={(value) => showCatalog("Semua", value)} basketCount={basket.length} signedIn={Boolean(user)} checkingSession={sessionPending}
+        onBrowse={() => showCatalog("Semua")}
         onBasket={() => setDialog({ type: "basket" })} />
       <Fragment key={user?.id ?? "guest"}>{children}</Fragment>
       <SiteFooter productLinks={categories.slice(1)} helpLinks={helpTopics.map(({ title }) => title)}

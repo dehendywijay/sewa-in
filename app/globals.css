@@ -149,6 +149,8 @@ button:not(:disabled) { cursor: pointer; }
 
 .basket-button:hover { background: #ffffff1a; }
 
+.site-header__menu-toggle, .site-header__menu { display: none; }
+
 .basket-button__count {
   position: absolute;
   top: 0;
@@ -332,7 +334,18 @@ body:has(.modal[open]) { overflow: hidden; }
   .site-header__inner { grid-template-columns: minmax(0, 1fr) auto; gap: 9px 12px; padding-block: 12px; }
   .site-header__search { grid-row: 2; grid-column: 1 / -1; }
   .site-header__actions { gap: 5px; }
-  .site-header__account .button { min-height: 37px; }
+  .site-header__account { display: none; }
+  .site-header__menu-toggle { display: grid; }
+  .site-header__menu:not([hidden]) {
+    display: grid;
+    grid-column: 1 / -1;
+    grid-row: 3;
+    gap: 8px;
+    padding: 10px 0 2px;
+    border-top: 1px solid #ffffff33;
+  }
+  .site-header__menu-links:has(.button) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .site-header__menu-links .button { width: 100%; }
   .brand { font-size: 1.45rem; }
   .brand__mark { width: 34px; height: 34px; }
   .section-panel { border-radius: 14px; }
@@ -346,8 +359,6 @@ body:has(.modal[open]) { overflow: hidden; }
 @media (max-width: 360px) {
   .site-header__inner { gap: 9px 4px; }
   .site-header__actions { gap: 2px; }
-  .site-header__account { padding-left: 5px; }
-  .site-header__account .button { padding-inline: 9px; }
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -4,6 +4,7 @@ const icons = {
   bag: <><path d="M5 8h14l1 13H4L5 8Z"/><path d="M9 10V6a3 3 0 0 1 6 0v4"/></>,
   basket: <><path d="M3 10h18l-2 10H5L3 10Zm4 0 4-6m6 6-4-6M9 14v2m6-2v2"/></>,
   search: <><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/></>,
+  menu: <path d="M4 6h16M4 12h16M4 18h16"/>,
   left: <path d="m15 18-6-6 6-6"/>,
   right: <path d="m9 18 6-6-6-6"/>,
   arrow: <path d="M4 12h15m-6-6 6 6-6 6"/>,
